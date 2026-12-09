@@ -1,0 +1,101 @@
+## DESCRIPTION
+## Calculus II: Expand 1/(c +/- x^k) as a geometric power series centered at 0 and give the interval of convergence.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Power series')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'power series', 'geometric series', 'interval of convergence')
+## Level(5)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# f(x) = 1/(c + s x^k) with c = R^k, so the radius of convergence is R.
+@pairs = ([2, 2], [3, 2], [4, 2], [5, 2], [2, 3], [3, 3], [2, 4], [3, 4]);
+($R, $k) = @{ $pairs[ random(0, $#pairs, 1) ] };
+$c = $R**$k;
+$s = list_random(1, -1);    # +1: 1/(c + x^k),  -1: 1/(c - x^k)
+
+Context("Numeric");
+Context()->variables->are(n => "Real", x => "Real");
+# Small n and x near 1 keep the test values away from PG's zero level, so wrong
+# answers are not accepted just because every value is tiny.
+Context()->variables->set(
+    n => { limits => [0, 4], resolution => 1 },
+    x => { limits => [0.5, 1.5] },
+);
+
+if ($s == 1) {
+    $term   = Formula("(-1)^n*x^($k n)/$c^(n+1)");
+    $op     = "+";
+    $rTeX   = "-\frac{x^{$k}}{$c}";
+    $inner  = "\left(-\frac{x^{$k}}{$c}\right)";
+    $termTeX = "\frac{(-1)^n x^{$k n}}{$c^{n+1}}";
+    $rewrite = "\frac{1}{$c\left(1+\frac{x^{$k}}{$c}\right)} = \frac{1}{$c}\cdot\frac{1}{1-\left(-\frac{x^{$k}}{$c}\right)}";
+} else {
+    $term   = Formula("x^($k n)/$c^(n+1)");
+    $op     = "-";
+    $rTeX   = "\frac{x^{$k}}{$c}";
+    $inner  = "\frac{x^{$k}}{$c}";
+    $termTeX = "\frac{x^{$k n}}{$c^{n+1}}";
+    $rewrite = "\frac{1}{$c\left(1-\frac{x^{$k}}{$c}\right)} = \frac{1}{$c}\cdot\frac{1}{1-\frac{x^{$k}}{$c}}";
+}
+$sumStep = ($s == 1)
+    ? "\frac{1}{$c}\sum_{n=0}^\infty\left(-\frac{x^{$k}}{$c}\right)^n"
+    : "\frac{1}{$c}\sum_{n=0}^\infty\left(\frac{x^{$k}}{$c}\right)^n";
+
+# Fixed test points (n, x) that include odd n, so a dropped sign or (-1)^n can't
+# slip through when the random points happen to all have even n.
+$term->{test_points} = [[0, 0.6], [1, 0.7], [2, 0.9], [3, 1.1], [4, 0.8], [5, 1.2], [1, 1.3], [3, 0.5]];
+
+Context("Interval");
+$ioc = Compute("(-$R,$R)");
+
+BEGIN_PGML
+Expand the following function into a power series centered at [`c=0`] and determine
+the interval of convergence.
+
+>>[``f(x)=\frac{1}{[$c][$op]x^{[$k]}}``]<<
+
+Write the series as [`\displaystyle\sum_{n=0}^{\infty}a_n`], where
+
+[`a_n =`] [_____________________________]{$term}
+
+Interval of convergence: [_________________]{$ioc}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+Force the denominator into the geometric form [`\dfrac{1}{1-r}`] by factoring out
+the [`[$c]`]:
+
+>>[``f(x) = [$rewrite],``]<<
+
+so the ratio is [`r = [$rTeX]`].  Using
+[`\dfrac{1}{1-r}=\sum_{n=0}^\infty r^n`],
+
+>>[``f(x) = [$sumStep] = \sum_{n=0}^\infty[$termTeX].``]<<
+
+A geometric series converges exactly when [`|r|<1`]:
+
+>>[``\left|\frac{x^{[$k]}}{[$c]}\right|<1 \iff |x|^{[$k]}<[$c] \iff |x|<[$R].``]<<
+
+At [`x=\pm [$R]`] the ratio has absolute value [`1`], so the terms do not approach
+[`0`] and the series diverges at both endpoints.  The interval of convergence is
+[`(-[$R],[$R])`], with radius [`R=[$R]`].
+
+*Answer:* [`a_n=[$termTeX]`] on [`(-[$R],[$R])`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

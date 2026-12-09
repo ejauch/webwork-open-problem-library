@@ -1,0 +1,100 @@
+## DESCRIPTION
+## Calculus II: Find a rule for the general term of a sequence and its limit (convergent case).
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Limit of a sequence')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'sequences', 'general term', 'limit of a sequence')
+## Level(3)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# a_n = k n^e / (n^2 + m) with e = 1 (limit 0) or e = 2 (limit k).
+$k = random(2, 6, 1);
+$m = random(1, 5, 1);
+$e = random(1, 2, 1);
+
+Context("Numeric");
+Context()->variables->are(n => "Real");
+Context()->variables->set(n => { limits => [1, 20] });
+Context()->strings->add(div => {});
+
+if ($e == 1) {
+    $an    = Formula("$k n/(n^2+$m)");
+    $lim   = Compute("0");
+    $numTeX = "$k n";
+    @nums  = map { $k * $_ } (1 .. 5);
+} else {
+    $an    = Formula("$k n^2/(n^2+$m)");
+    $lim   = Compute("$k");
+    $numTeX = "$k n^2";
+    @nums  = map { $k * $_ * $_ } (1 .. 5);
+}
+@dens  = map { $_ * $_ + $m } (1 .. 5);
+$terms = join(",\quad ", map { "\frac{$nums[$_]}{$dens[$_]}" } (0 .. 4));
+$numList = join(", ", @nums);
+$denList = join(", ", @dens);
+@gaps    = map { $dens[$_ + 1] - $dens[$_] } (0 .. 3);
+$gapList = join(", ", @gaps);
+$numPattern = ($e == 1)
+    ? "the multiples of [`$k`], so the numerator is [`$k n`]"
+    : "[`$k`] times the perfect squares [`1, 4, 9, 16, 25`], so the numerator is [`$k n^2`]";
+
+BEGIN_PGML
+For the following sequence find:
+
+a. A rule for the general term (starting at [`n=1`]).
+b. The limit of the sequence if it converges, or enter [|div|] for divergent.
+
+>>[``[$terms],\quad \cdots``]<<
+
+[`a_n =`] [_____________________]{$an}
+
+[`\displaystyle\lim_{n\to\infty}a_n =`] [_____________]{$lim}
+END_PGML
+
+if ($e == 1) {
+    $limitWork = "\lim_{n\to\infty}\frac{$k n}{n^2+$m} = \lim_{n\to\infty}\frac{$k/n}{1+$m/n^2} = \frac{0}{1} = 0.";
+    $limitWhy  = "For the limit, the denominator has the larger degree, so";
+    $limTeX    = "0";
+} else {
+    $limitWork = "\lim_{n\to\infty}\frac{$k n^2}{n^2+$m} = \lim_{n\to\infty}\frac{$k}{1+$m/n^2} = \frac{$k}{1} = $k.";
+    $limitWhy  = "For the limit, the numerator and denominator have the same degree, so divide through by [`n^2`]:";
+    $limTeX    = "$k";
+}
+
+BEGIN_PGML_SOLUTION
+Look at the numerators and denominators separately.
+
+The numerators are [`[$numList],\ldots`], which are [$numPattern]**.
+
+The denominators are [`[$denList],\ldots`].  The gaps between them are
+[`[$gapList]`] — growing linearly, which signals a quadratic.  Subtracting [`[$m]`]
+from each gives [`1, 4, 9, 16, 25`], the perfect squares, so the denominator is
+[`n^2+[$m]`].
+
+>>[``a_n = \frac{[$numTeX]}{n^2+[$m]}``]<<
+
+[$limitWhy]**
+
+>>[``[$limitWork]``]<<
+
+The sequence converges to [`[$limTeX]`].
+
+*Answer:* [`a_n=\dfrac{[$numTeX]}{n^2+[$m]}`] and [`L=[$limTeX]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

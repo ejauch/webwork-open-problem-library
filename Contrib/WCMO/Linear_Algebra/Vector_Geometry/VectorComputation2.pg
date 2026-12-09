@@ -1,0 +1,72 @@
+## DESCRIPTION
+## Linear Algebra: Find the missing entries x, y, z in a vector equation a u + b v = w.
+## ENDDESCRIPTION
+
+## DBsubject('Linear algebra')
+## DBchapter('Vector geometry')
+## DBsection('Vectors and vector arithmetic')
+## Date('9/1/24')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('vectors','linear combination','vector equation')
+
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",    # Standard macros for PG language
+    "PGML.pl",          # PGML markup and Math Objects
+    "PGcourse.pl",      # Customization file for the course
+);
+
+# Uncomment the following if you don't want to show which
+# answers are correct and which are incorrect
+#$showPartialCorrectAnswers = 0;
+
+@x = ();
+@y = ();
+@z = ();
+
+foreach my $i (0..1) {
+$x[$i] = non_zero_random(-7,12,1);
+$y[$i] = random(-5,8,1);
+$z[$i] = non_zero_random(-12,5,1);
+}
+
+$a = random(3,9,2);
+$b = random(-8,-2,2);
+
+$x[2] = Compute("$a * $x[0] + $b * $x[1]");
+$y[2] = Compute("$a * $y[0] + $b * $y[1]");
+$z[2] = Compute("$a * $z[0] + $b * $z[1]");
+
+@ans = ($x[1],$y[2],$z[0]);
+
+BEGIN_PGML
+Find [`x`], [`y`], and [`z`] in the following:
+
+>>[`` [$a]
+\begin{bmatrix}
+[$x[0]]\\
+[$y[0]]\\
+z\\
+\end{bmatrix}
++([$b])
+\begin{bmatrix}
+x\\
+[$y[1]]\\
+[$z[1]]\\
+\end{bmatrix}
+=
+\begin{bmatrix}
+[$x[2]]\\
+y\\
+[$z[2]]\\
+\end{bmatrix}
+``]<<
+
+[`x=`][__]{$ans[0]} , [`y=`][__]{$ans[1]} , [`z=`][__]{$ans[2]}
+END_PGML
+
+
+ENDDOCUMENT();

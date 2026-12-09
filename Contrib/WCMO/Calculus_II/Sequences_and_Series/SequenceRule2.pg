@@ -1,0 +1,79 @@
+## DESCRIPTION
+## Calculus II: Find a rule for the general term of a sequence and its limit (divergent case).
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Limit of a sequence')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'sequences', 'general term', 'divergent sequence')
+## Level(3)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# a_n = n^p / (q n + r): numerators are squares or cubes, denominators arithmetic.
+$p = random(2, 3, 1);
+$q = random(2, 4, 1);
+$r = random(1, 5, 1);
+
+Context("Numeric");
+Context()->variables->are(n => "Real");
+Context()->variables->set(n => { limits => [1, 20] });
+Context()->strings->add(div => {});
+
+$an  = Formula("n^$p/($q n+$r)");
+$lim = String("div");
+
+@nums  = map { $_**$p } (1 .. 5);
+@dens  = map { $q * $_ + $r } (1 .. 5);
+$terms = join(",\quad ", map { "\frac{$nums[$_]}{$dens[$_]}" } (0 .. 4));
+$numList = join(", ", @nums);
+$denList = join(", ", @dens);
+$kind    = ($p == 2) ? "squares" : "cubes";
+$pm1     = $p - 1;
+$reduced = ($pm1 == 1) ? "n" : "n^{$pm1}";
+
+BEGIN_PGML
+For the following sequence find:
+
+a. A rule for the general term (starting at [`n=1`]).
+b. The limit of the sequence if it converges, or enter [|div|] for divergent.
+
+>>[``[$terms],\quad \cdots``]<<
+
+[`a_n =`] [_____________________]{$an}
+
+[`\displaystyle\lim_{n\to\infty}a_n =`] [_____________]{$lim}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The numerators are [`[$numList],\ldots`], the perfect [$kind], so the numerator
+is [`n^{[$p]}`].
+
+The denominators are [`[$denList],\ldots`].  They go up by [`[$q]`] each time, so
+they form an arithmetic sequence [`[$q]n+c`]; at [`n=1`] the denominator is
+[`[$dens[0]] = [$q]+[$r]`], so [`c=[$r]`] and the denominator is [`[$q]n+[$r]`].
+
+>>[``a_n = \frac{n^{[$p]}}{[$q]n+[$r]}``]<<
+
+Now the numerator has the larger degree, so the terms grow without bound:
+
+>>[``\lim_{n\to\infty}\frac{n^{[$p]}}{[$q]n+[$r]} = \lim_{n\to\infty}\frac{[$reduced]}{[$q]+[$r]/n} = \infty.``]<<
+
+The sequence diverges.
+
+*Answer:* [`a_n=\dfrac{n^{[$p]}}{[$q]n+[$r]}`] and the sequence is divergent
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

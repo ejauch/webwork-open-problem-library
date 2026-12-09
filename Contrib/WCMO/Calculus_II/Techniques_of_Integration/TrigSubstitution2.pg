@@ -1,0 +1,69 @@
+## DESCRIPTION
+## Calculus II: Indefinite integral by trigonometric substitution, sqrt(x^2 - a^2) form.
+## Randomized: k / sqrt(x^2 - a^2).
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Techniques of integration')
+## DBsection('Trigonometric substitution')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'trigonometric substitution', 'secant substitution', 'indefinite integral')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserFormulaUpToConstant.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Parameters: integral of k / sqrt(x^2 - a^2) dx
+#   = k ln| x/a + sqrt(x^2-a^2)/a | + C
+##############################################################
+$k  = random(2, 12, 1);
+$a  = random(2, 6, 1);
+$a2 = $a**2;
+
+Context("Numeric");
+Context()->variables->set(x => { limits => [$a + 1, $a + 6] });
+$ans = FormulaUpToConstant("$k*ln(abs(x/$a + sqrt(x^2-$a2)/$a)) + C");
+
+BEGIN_PGML
+Evaluate the following:
+
+>>[``\int\frac{[$k]\,dx}{\sqrt{x^2-[$a2]}}``]<<
+
+Use [|C|] for the constant of integration.
+
+[_______________________________________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The radical has the form [`\sqrt{x^2-a^2}`] with [`a=[$a]`], which calls for a secant
+substitution:
+
+>>[``x = [$a]\sec\theta,\qquad dx = [$a]\sec\theta\tan\theta\,d\theta,\qquad \sqrt{x^2-[$a2]} = \sqrt{[$a2]\sec^2\theta-[$a2]} = [$a]\tan\theta.``]<<
+
+Then
+
+>>[``\int\frac{[$k]\,dx}{\sqrt{x^2-[$a2]}} = \int\frac{[$k]\cdot [$a]\sec\theta\tan\theta\,d\theta}{[$a]\tan\theta} = [$k]\int\sec\theta\,d\theta = [$k]\ln\left|\sec\theta+\tan\theta\right|+C.``]<<
+
+Converting back with [`\sec\theta = \dfrac{x}{[$a]}`] and
+[`\tan\theta = \dfrac{\sqrt{x^2-[$a2]}}{[$a]}`] (a right triangle with hypotenuse [`x`],
+adjacent side [`[$a]`], and opposite side [`\sqrt{x^2-[$a2]}`]) gives
+
+>>[``\int\frac{[$k]\,dx}{\sqrt{x^2-[$a2]}} = [$k]\ln\left|\frac{x}{[$a]}+\frac{\sqrt{x^2-[$a2]}}{[$a]}\right|+C.``]<<
+
+The form [`[$k]\ln\left|x+\sqrt{x^2-[$a2]}\right|+C`] is equally correct: the two differ by
+the constant [`[$k]\ln [$a]`], which is absorbed into [`C`].
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

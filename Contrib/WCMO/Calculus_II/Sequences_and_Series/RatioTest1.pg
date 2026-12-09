@@ -1,0 +1,96 @@
+## DESCRIPTION
+## Calculus II: Ratio test on n!/b^n (diverges) or b^n/n! (converges); enter the limit L and the verdict.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Ratio test')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'series', 'ratio test', 'factorial')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserPopUp.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Randomize the base and whether the factorial is on top (diverges) or bottom (converges).
+$b    = random(2, 9, 1);
+$case = random(0, 1, 1);    # 0: n!/b^n  (L = infinity),  1: b^n/n!  (L = 0)
+
+Context("Interval");
+# Let students type the infinity character itself; INF and infinity still work.
+# PG lists the character as an alternative for "infinity" but only parses it when
+# parseAlternatives is on, and the context must be updated after changing the flag.
+Context()->flags->set(parseAlternatives => 1);
+Context()->update;
+
+if ($case == 0) {
+    $series = "\frac{n!}{$b^n}";
+    $L      = Compute("INF");
+    $answer = "diverges";
+} else {
+    $series = "\frac{$b^n}{n!}";
+    $L      = Compute("0");
+    $answer = "converges";
+}
+
+Context("Numeric");
+$verdict = PopUp(["?", "converges", "diverges"], $answer);
+
+BEGIN_PGML
+Use the Ratio Test to determine the convergence of the following:
+
+>>[``\sum_{n=0}^\infty [$series]``]<<
+
+If the limit is infinite, enter [`\infty`] (you can also type [|INF|]).
+
+[`\displaystyle L=\lim_{n\to\infty}\left|\frac{a_{n+1}}{a_n}\right| =`] [____________]{$L}
+
+This series [_]{$verdict}.
+END_PGML
+
+if ($case == 0) {
+BEGIN_PGML_SOLUTION
+Form the ratio of consecutive terms.  The factorials telescope down to a single
+factor, and the powers of [`[$b]`] to a single [`[$b]`]:
+
+>>[``\left|\frac{a_{n+1}}{a_n}\right| = \frac{(n+1)!}{[$b]^{n+1}}\cdot\frac{[$b]^n}{n!} = \frac{(n+1)!}{n!}\cdot\frac{[$b]^n}{[$b]^{n+1}} = \frac{n+1}{[$b]}.``]<<
+
+Taking the limit,
+
+>>[``L = \lim_{n\to\infty}\frac{n+1}{[$b]} = \infty.``]<<
+
+Since [`L>1`], the Ratio Test says the series diverges.  This is the usual outcome
+when a factorial sits in the numerator: [`n!`] eventually outgrows any exponential.
+
+*Answer:* [`L=\infty`], so the series diverges
+END_PGML_SOLUTION
+} else {
+BEGIN_PGML_SOLUTION
+Form the ratio of consecutive terms.  The powers of [`[$b]`] telescope down to a
+single [`[$b]`], and the factorials to a single factor:
+
+>>[``\left|\frac{a_{n+1}}{a_n}\right| = \frac{[$b]^{n+1}}{(n+1)!}\cdot\frac{n!}{[$b]^n} = \frac{[$b]^{n+1}}{[$b]^n}\cdot\frac{n!}{(n+1)!} = \frac{[$b]}{n+1}.``]<<
+
+Taking the limit,
+
+>>[``L = \lim_{n\to\infty}\frac{[$b]}{n+1} = 0.``]<<
+
+Since [`L=0<1`], the Ratio Test says the series converges.  This is the usual outcome
+when a factorial sits in the denominator: [`n!`] eventually outgrows any exponential.
+
+*Answer:* [`L=0`], so the series converges
+END_PGML_SOLUTION
+}
+
+ENDDOCUMENT();

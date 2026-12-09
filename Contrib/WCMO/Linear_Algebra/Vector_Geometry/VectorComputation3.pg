@@ -1,0 +1,72 @@
+## DESCRIPTION
+## Linear Algebra: Solve a vector equation alpha u + b v = w for the scalar alpha (a solution exists).
+## ENDDESCRIPTION
+
+## DBsubject('Linear algebra')
+## DBchapter('Vector geometry')
+## DBsection('Vectors and vector arithmetic')
+## Date('9/1/24')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('vectors','linear combination','vector equation','scalar')
+
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",    # Standard macros for PG language
+    "PGML.pl",          # PGML markup and Math Objects
+    "PGcourse.pl",      # Customization file for the course
+);
+
+# Uncomment the following if you don't want to show which
+# answers are correct and which are incorrect
+#$showPartialCorrectAnswers = 0;
+
+@x = ();
+@y = ();
+@z = ();
+
+foreach my $i (0..1) {
+$x[$i] = non_zero_random(-7,12,1);
+$y[$i] = random(-5,8,1);
+$z[$i] = non_zero_random(-12,5,1);
+}
+
+$a = non_zero_random(-9,9,6);
+$b = random(2,6,1);
+
+$x[2] = Compute("$a * $x[0] + $b * $x[1]");
+$y[2] = Compute("$a * $y[0] + $b * $y[1]");
+$z[2] = Compute("$a * $z[0] + $b * $z[1]");
+
+$ans = $a;
+
+BEGIN_PGML
+Solve the following for [`\alpha`] or enter ``No Solution''.
+
+>>[`` \alpha
+\begin{bmatrix}
+[$x[0]]\\
+[$y[0]]\\
+[$z[0]]\\
+\end{bmatrix}
++ [$b]
+\begin{bmatrix}
+[$x[1]]\\
+[$y[1]]\\
+[$z[1]]\\
+\end{bmatrix}
+=
+\begin{bmatrix}
+[$x[2]]\\
+[$y[2]]\\
+[$z[2]]\\
+\end{bmatrix}
+``]<<
+
+[`\alpha=`] [__]{$ans}
+END_PGML
+
+
+ENDDOCUMENT();

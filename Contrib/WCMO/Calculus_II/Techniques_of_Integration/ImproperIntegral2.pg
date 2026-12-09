@@ -1,0 +1,161 @@
+## DESCRIPTION
+## Calculus II: Improper integral over an infinite interval, evaluated with a u-substitution.
+## Randomized: k x e^(-p x^2) over (-infinity, 0] or [0, infinity).
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Integrals')
+## DBsection('Improper integrals')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'improper integral', 'infinite interval', 'substitution', 'convergence')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+
+##############################################################
+# Parameters: integral of k x e^{-p x^2}
+#   over (-inf, 0]: -k/(2p)     over [0, inf): k/(2p)
+##############################################################
+$k   = random(1, 6, 1);
+$p   = random(1, 5, 1);
+$neg = random(0, 1, 1);     # 1 = lower limit -infinity (as in the first exam)
+$sgn = $neg ? -1 : 1;
+
+Context("Numeric");
+Context()->strings->add(DNC => {});
+$ans = Compute(fans($sgn * $k, 2 * $p));
+
+$expo      = sum_tex([-$p, 1, 'x^2']);
+$integrand = sum_tex([$k, 1, 'x']) . "e^{$expo}";
+$uexpo     = $expo;
+$F_tex     = sum_tex([-$k, 2 * $p, "e^{$expo}"]);
+$Fu_tex    = sum_tex([-$k, 2 * $p, '\int e^{u}\,du']);
+$xdx       = sum_tex([-1, 2 * $p, 'du']);
+$du_tex    = sum_tex([-2 * $p, 1, 'x']);
+$F0_tex    = ftex(-$k, 2 * $p);
+$ans_tex   = ftex($sgn * $k, 2 * $p);
+$ans_dec   = ' = ' . dec_($sgn * $k / (2 * $p));
+($lo, $hi) = $neg ? ('-\infty', '0') : ('0', '\infty');
+$Fb_tex    = sum_tex([-$k, 2 * $p, "e^{" . sum_tex([-$p, 1, 'b^2']) . "}"]);
+$mFb_tex   = sum_tex([$k, 2 * $p, "e^{" . sum_tex([-$p, 1, 'b^2']) . "}"]);
+$mF0_tex   = ftex($k, 2 * $p);
+if ($neg) {
+    $limline = "\lim_{b\to -\infty}\left[$F_tex\right]_{b}^{0} = $F0_tex e^{0} + \lim_{b\to -\infty}$mFb_tex = $F0_tex + 0 = $ans_tex";
+    $setup   = "\int_{-\infty}^{0}$integrand\,dx = \lim_{b\to -\infty}\int_{b}^{0}$integrand\,dx";
+    $which   = 'lower';
+} else {
+    $limline = "\lim_{b\to \infty}\left[$F_tex\right]_{0}^{b} = \lim_{b\to \infty}$Fb_tex - \left($F0_tex e^{0}\right) = 0 + $mF0_tex = $ans_tex";
+    $setup   = "\int_{0}^{\infty}$integrand\,dx = \lim_{b\to \infty}\int_{0}^{b}$integrand\,dx";
+    $which   = 'upper';
+}
+
+BEGIN_PGML
+Evaluate the following integral if it converges; otherwise, if it does not
+converge, enter [|DNC|].
+
+>>[``\int_{[$lo]}^{[$hi]}[$integrand]\,dx``]<<
+
+[__________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The [$which] limit is infinite, so rewrite the integral as a limit:
+
+>>[``[$setup].``]<<
+
+Let [`u=[$uexpo]`], so [`du=[$du_tex]\,dx`] and [`x\,dx = [$xdx]`].  Then
+
+>>[``\int [$integrand]\,dx = [$Fu_tex] = [$F_tex].``]<<
+
+Therefore
+
+>>[``[$limline].``]<<
+
+The integral converges to [`[$ans_tex]`].
+
+*Answer:* [`[$ans_tex][$ans_dec]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

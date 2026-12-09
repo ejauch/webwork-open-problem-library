@@ -1,0 +1,101 @@
+## DESCRIPTION
+## Calculus II: Ratio test on n^p/(2n+s)! (converges) or its reciprocal (diverges).
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Ratio test')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'series', 'ratio test', 'factorial')
+## Level(5)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserPopUp.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# "2n+k" written nicely as TeX.
+sub lin2n {
+    my $k = shift;
+    return "2n" if $k == 0;
+    return $k > 0 ? "2n+$k" : "2n-" . (-$k);
+}
+
+# Randomize the power, the factorial (2n-1)!, (2n)!, or (2n+1)!, and which way up it is.
+$p    = random(2, 5, 1);
+$s    = random(-1, 1, 1);
+$flip = random(0, 1, 1);    # 0: n^p/(2n+s)!  converges,  1: (2n+s)!/n^p  diverges
+
+$F0 = lin2n($s);        # 2n+s
+$F1 = lin2n($s + 1);    # 2n+s+1
+$F2 = lin2n($s + 2);    # 2n+s+2
+
+if ($flip == 0) {
+    $series = "\frac{n^{$p}}{($F0)!}";
+    $answer = "converges";
+} else {
+    $series = "\frac{($F0)!}{n^{$p}}";
+    $answer = "diverges";
+}
+
+Context("Numeric");
+$verdict = PopUp(["?", "converges", "diverges"], $answer);
+
+BEGIN_PGML
+Use the Ratio Test to determine the convergence of the following:
+
+>>[``\sum_{n=1}^\infty[$series]``]<<
+
+This series [_]{$verdict}.
+END_PGML
+
+if ($flip == 0) {
+BEGIN_PGML_SOLUTION
+Replacing [`n`] with [`n+1`] turns [`([$F0])!`] into [`([$F2])!`], so
+
+>>[``\left|\frac{a_{n+1}}{a_n}\right| = \frac{(n+1)^{[$p]}}{([$F2])!}\cdot\frac{([$F0])!}{n^{[$p]}} = \left(\frac{n+1}{n}\right)^{[$p]}\cdot\frac{([$F0])!}{([$F2])!}.``]<<
+
+The factorial quotient is the key step: [`([$F2])! = ([$F2])([$F1])([$F0])!`], so
+
+>>[``\frac{([$F0])!}{([$F2])!} = \frac{1}{([$F2])([$F1])}.``]<<
+
+Therefore
+
+>>[``L = \lim_{n\to\infty}\left(\frac{n+1}{n}\right)^{[$p]}\cdot\frac{1}{([$F2])([$F1])} = (1)^{[$p]}\cdot 0 = 0.``]<<
+
+Since [`L=0<1`], the series converges.  The factorial is in the denominator here, so
+it crushes the polynomial growth of [`n^{[$p]}`].
+
+*Answer:* converges
+END_PGML_SOLUTION
+} else {
+BEGIN_PGML_SOLUTION
+Replacing [`n`] with [`n+1`] turns [`([$F0])!`] into [`([$F2])!`], so
+
+>>[``\left|\frac{a_{n+1}}{a_n}\right| = \frac{([$F2])!}{(n+1)^{[$p]}}\cdot\frac{n^{[$p]}}{([$F0])!} = \left(\frac{n}{n+1}\right)^{[$p]}\cdot\frac{([$F2])!}{([$F0])!}.``]<<
+
+The factorial quotient is the key step: [`([$F2])! = ([$F2])([$F1])([$F0])!`], so
+
+>>[``\frac{([$F2])!}{([$F0])!} = ([$F2])([$F1]).``]<<
+
+Therefore
+
+>>[``L = \lim_{n\to\infty}\left(\frac{n}{n+1}\right)^{[$p]}\cdot([$F2])([$F1]) = (1)^{[$p]}\cdot\infty = \infty.``]<<
+
+Since [`L=\infty>1`], the series diverges.  The factorial is in the numerator here, so
+it overwhelms the polynomial [`n^{[$p]}`] in the denominator.
+
+*Answer:* diverges
+END_PGML_SOLUTION
+}
+
+ENDDOCUMENT();

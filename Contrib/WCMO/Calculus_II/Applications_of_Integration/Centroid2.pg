@@ -1,0 +1,153 @@
+## DESCRIPTION
+## Calculus II: Center of mass of a region bounded by a parabola, a line, and the x-axis, using horizontal slices.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Applications of integration')
+## DBsection('Center of gravity')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'centroid', 'center of mass', 'moments', 'horizontal slices')
+## Level(5)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGtikz.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Reduced fraction n/d as a TeX string.
+sub fracTeX {
+    my ($n, $d) = @_;
+    if ($d < 0) { $n = -$n; $d = -$d; }
+    my $g = gcd(abs($n), $d) || 1;
+    $n /= $g; $d /= $g;
+    return "$n" if $d == 1;
+    return ($n < 0 ? "-" : "") . "\frac{" . abs($n) . "}{$d}";
+}
+
+# Parabola y = c^2 - x^2, line y = (h/p) x through (p, h) where h = c^2 - p^2, and the x-axis.
+$c = random(3, 5, 1);
+$p = random(1, $c - 1, 1);
+$h = $c**2 - $p**2;
+$c2 = $c**2;
+
+# Moments with horizontal slices, x from (p/h) y to sqrt(c^2 - y), 0 <= y <= h:
+#   M   = (4(c^3 - p^3) - 3hp)/6
+#   M_x = (10 c^2 (c^3 - p^3) - 6(c^5 - p^5) - 5 p h^2)/15
+#   M_y = (6 c^2 h - 3 h^2 - 2 p^2 h)/12
+$D3 = $c**3 - $p**3;
+$D5 = $c**5 - $p**5;
+$Mn  = 4 * $D3 - 3 * $h * $p;
+$Mxn = 10 * $c2 * $D3 - 6 * $D5 - 5 * $p * $h**2;
+$Myn = 6 * $c2 * $h - 3 * $h**2 - 2 * $p**2 * $h;
+
+# xbar = M_y/M = Myn/(2 Mn),  ybar = M_x/M = 2 Mxn/(5 Mn)
+($xn, $xd) = reduce($Myn, 2 * $Mn);
+($yn, $yd) = reduce(2 * $Mxn, 5 * $Mn);
+
+Context("Point");
+Context()->flags->set(tolerance => 0.01, tolType => 'absolute');
+$ans = Compute("($xn/$xd, $yn/$yd)");
+
+# TeX pieces
+$slope   = fracTeX($h, $p);
+$lineTeX = (($slope eq "1") ? "" : $slope) . "x";
+$lineTxt = (($h % $p) == 0) ? (($h / $p == 1) ? "x" : ($h / $p) . "x") : "(" . join("/", reduce($h, $p)) . ")x";    # plain text for alt tags
+$inv     = fracTeX($p, $h);
+$invY    = (($inv eq "1") ? "" : $inv) . "y";
+($qa, $qb, $qc) = ($p, $h, $c2 * $p);
+$g = gcd($qa, $qb, $qc);
+($qa, $qb, $qc) = ($qa / $g, $qb / $g, $qc / $g);
+$quadTeX = (($qa == 1) ? "" : $qa) . "x^2+$qb x-$qc=0";
+$MTeX  = fracTeX($Mn, 6);
+$MxTeX = fracTeX($Mxn, 15);
+$MyTeX = fracTeX($Myn, 12);
+$AreaA = fracTeX(2 * $D3, 3);
+$AreaB = fracTeX($h * $p, 2);
+$p2h2  = fracTeX($p**2, $h**2);
+$p2h2y = (($p2h2 eq "1") ? "" : $p2h2) . "y^2";
+$cubeC = fracTeX(-$p**2, 3 * $h**2);    # coefficient of y^3 in the antiderivative
+$cubeC =~ s/^-//;
+$xTeX = fracTeX($xn, $xd);
+$yTeX = fracTeX($yn, $yd);
+$xr = sprintf("%.2f", $xn / $xd);
+$yr = sprintf("%.2f", $yn / $yd);
+
+# Graph window
+$ys    = sprintf("%.4f", 4.4 / ($c2 + 1.4));
+$xmax  = $c + 1.0;
+$ymax  = sprintf("%.2f", $c2 + 1.4);
+$ymin  = sprintf("%.2f", -0.15 * $c2);
+$step  = ($c == 3) ? 2 : (($c == 4) ? 4 : 5);
+$ytk   = join(",", map { $step * $_ } (1 .. int(($c2 - 1) / $step)));
+$xtk   = join(",", (1 .. $c));
+$ttick = sprintf("%.3f", 0.08 / $ys);
+$pend  = sprintf("%.3f", $c + 0.3);
+$lend  = $p * 1.22;
+$lcap  = ($c2 + 0.8) * $p / $h;
+$lend  = sprintf("%.3f", ($lend < $lcap) ? $lend : $lcap);
+$pl_y  = sprintf("%.3f", 0.27 * $c2);
+$ll_x  = sprintf("%.3f", $p * 0.5);       # label the line at its midpoint, above-left,
+$ll_y  = sprintf("%.3f", $h * 0.5);       # which keeps it clear of the parabola
+$dotr  = sprintf("%.4f", 0.045 * 1.15 / $ys);
+$slopeNum = $h / $p;
+
+$graph = createTikZImage();
+$graph->tikzOptions("xscale=1.15, yscale=$ys");
+$graph->BEGIN_TIKZ
+\draw[->] (-0.6,0) -- ($xmax,0) node[below right] {\(x\)};
+\draw[->] (0,$ymin) -- (0,$ymax) node[above left] {\(y\)};
+\foreach \i in {$xtk} \draw (\i,$ttick) -- (\i,-$ttick) node[below,scale=0.8] {\(\i\)};
+\foreach \j in {$ytk} \draw (0.07,\j) -- (-0.07,\j) node[left,scale=0.8] {\(\j\)};
+\fill[blue!20] (0,0) -- ($p,$h) --
+  plot[domain=$p:$c,smooth,variable=\x] ({\x},{$c2-\x*\x}) -- cycle;
+\draw[very thick,blue,domain=-0.5:$pend,smooth,variable=\x] plot ({\x},{$c2-\x*\x});
+\draw[very thick,red,domain=0:$lend,smooth,variable=\x] plot ({\x},{$slopeNum*\x});
+\node[blue,anchor=west] at ($c,$pl_y) {\(y=$c2-x^2\)};
+\node[red,anchor=south east,inner sep=1pt] at ($ll_x,$ll_y) {\(y=$lineTeX\)};
+\fill ($p,$h) circle[x radius=0.045, y radius=$dotr];
+END_TIKZ
+
+BEGIN_PGML
+Find the center of mass of the region bounded by [`y=[$c2]-x^2`], [`y=[$lineTeX]`],
+and the [`x`]-axis.
+
+Give your answer as a point.  If you enter decimals, round each coordinate to the
+nearest hundredth.
+
+Center of mass = [__________________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The line and the parabola meet where [`[$lineTeX] = [$c2]-x^2`], that is
+[`[$quadTeX]`], giving [`x=[$p]`] (in the first quadrant) and [`y=[$h]`].
+
+>>[@ image(insertGraph($graph), width => 340, tex_size => 500,
+   alt => "The region bounded above left by y = $lineTxt, above right by y = $c2 - x^2, and below by the x-axis.") @]*<<
+
+Horizontal slices avoid splitting the integral: for [`0\le y\le [$h]`] the slice runs
+from [`x=[$invY]`] on the left to [`x=\sqrt{[$c2]-y}`] on the right.  Again
+[`\rho`] cancels and is omitted.
+
+>>[``M=\int_0^{[$h]}\left(\sqrt{[$c2]-y}-[$invY]\right)dy = [$AreaA]-[$AreaB] = [$MTeX]``]<<
+
+>>[``M_x=\int_0^{[$h]} y\left(\sqrt{[$c2]-y}-[$invY]\right)dy = [$MxTeX]``]<<
+
+>>[``M_y=\frac{1}{2}\int_0^{[$h]}\left([$c2]-y-[$p2h2y]\right)dy = \frac{1}{2}\left[[$c2]y-\frac{y^2}{2}-[$cubeC]y^3\right]_0^{[$h]} = [$MyTeX]``]<<
+
+Therefore
+
+>>[``\left(\bar{x},\bar{y}\right) = \left(\frac{M_y}{M},\frac{M_x}{M}\right) = \left([$xTeX],[$yTeX]\right)\approx ([$xr],\,[$yr]).``]<<
+
+*Answer:* [`\left([$xTeX],[$yTeX]\right)\approx([$xr],\,[$yr])`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

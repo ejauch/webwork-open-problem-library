@@ -1,0 +1,98 @@
+## DESCRIPTION
+## Calculus II: Arc length of y = ln(cos x) or y = ln(sin x), reducing to the integral of secant or cosecant.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Applications of integration')
+## DBsection('Arc length')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'arc length', 'secant integral', 'logarithm')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Either y = ln(cos x) on [0, theta]  or  y = ln(sin x) on [theta, pi/2].
+$case = random(0, 1, 1);
+$j    = random(0, 2, 1);
+@thTeX = ("\frac{\pi}{6}", "\frac{\pi}{4}", "\frac{\pi}{3}");
+$th = $thTeX[$j];
+
+# sec(th) + tan(th) for the cosine case, csc(th) + cot(th) for the sine case
+@secTan   = ("\frac{2}{\sqrt{3}}+\frac{1}{\sqrt{3}} = \sqrt{3}", "\sqrt{2}+1", "2+\sqrt{3}");
+@secTanV  = ("sqrt(3)", "sqrt(2)+1", "2+sqrt(3)");
+@secTanT  = ("\sqrt{3}", "\sqrt{2}+1", "2+\sqrt{3}");
+@cscCot   = ("2+\sqrt{3}", "\sqrt{2}+1", "\frac{2}{\sqrt{3}}+\frac{1}{\sqrt{3}} = \sqrt{3}");
+@cscCotV  = ("2+sqrt(3)", "sqrt(2)+1", "sqrt(3)");
+@cscCotT  = ("2+\sqrt{3}", "\sqrt{2}+1", "\sqrt{3}");
+
+Context("Numeric");
+Context()->flags->set(tolerance => 0.005, tolType => 'absolute');
+
+if ($case == 0) {
+    $fTeX  = "y=\ln\left(\cos x\right),\qquad \left[0,$th\right]";
+    $ans   = Compute("ln($secTanV[$j])");
+    $vTeX  = $secTan[$j];
+    $LTeX  = "\ln\left($secTanT[$j]\right)";
+} else {
+    $fTeX  = "y=\ln\left(\sin x\right),\qquad \left[$th,\frac{\pi}{2}\right]";
+    $ans   = Compute("ln($cscCotV[$j])");
+    $vTeX  = $cscCot[$j];
+    $LTeX  = "\ln\left($cscCotT[$j]\right)";
+}
+$Ldec = sprintf("%.2f", $ans->value);
+
+BEGIN_PGML
+What is the arc length over the given interval?
+
+>>[``[$fTeX]``]<<
+
+*Give your answer rounded to the nearest hundredth.*
+
+Arc length = [__________]{$ans}
+END_PGML
+
+if ($case == 0) {
+BEGIN_PGML_SOLUTION
+Differentiating, [`y' = \dfrac{-\sin x}{\cos x} = -\tan x`], so the Pythagorean
+identity collapses the radical:
+
+>>[``1+\left(y'\right)^2 = 1+\tan^2 x = \sec^2 x, \qquad \sqrt{1+\left(y'\right)^2} = \sec x``]<<
+
+(positive on [`\left[0,[$th]\right]`]).  Therefore
+
+>>[``L=\int_0^{[$th]}\sec x\,dx = \Big[\ln\left|\sec x+\tan x\right|\Big]_0^{[$th]} = \ln\left(\sec [$th]+\tan [$th]\right)-\ln(1).``]<<
+
+Since [`\sec [$th]+\tan [$th] = [$vTeX]`], we get [`L=[$LTeX]\approx [$Ldec]`].
+
+*Answer:* [`[$LTeX]\approx [$Ldec]`]
+END_PGML_SOLUTION
+} else {
+BEGIN_PGML_SOLUTION
+Differentiating, [`y' = \dfrac{\cos x}{\sin x} = \cot x`], so the Pythagorean
+identity collapses the radical:
+
+>>[``1+\left(y'\right)^2 = 1+\cot^2 x = \csc^2 x, \qquad \sqrt{1+\left(y'\right)^2} = \csc x``]<<
+
+(positive on [`\left[[$th],\frac{\pi}{2}\right]`]).  Using
+[`\int\csc x\,dx = -\ln\left|\csc x+\cot x\right|+C`],
+
+>>[``L=\int_{[$th]}^{\pi/2}\csc x\,dx = \Big[-\ln\left|\csc x+\cot x\right|\Big]_{[$th]}^{\pi/2} = -\ln(1+0)+\ln\left(\csc [$th]+\cot [$th]\right).``]<<
+
+Since [`\csc [$th]+\cot [$th] = [$vTeX]`], we get [`L=[$LTeX]\approx [$Ldec]`].
+
+*Answer:* [`[$LTeX]\approx [$Ldec]`]
+END_PGML_SOLUTION
+}
+
+ENDDOCUMENT();

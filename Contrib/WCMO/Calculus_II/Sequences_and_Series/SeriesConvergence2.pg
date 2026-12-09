@@ -1,0 +1,80 @@
+## DESCRIPTION
+## Calculus II: Limit comparison test on a rational-type series; compare with a p-series.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Comparison tests')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'series', 'limit comparison test', 'p-series')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserPopUp.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# k*n^e written nicely as TeX (k=1 and e=1 simplified).
+sub term {
+    my ($k, $e) = @_;
+    my $pw = ($e == 1) ? "n" : "n^{$e}";
+    return ($k == 1) ? $pw : "$k$pw";
+}
+
+# Series  r n^a / (n^b + k n^c + m)  with d = b - a.  d = 1 diverges, d >= 2 converges.
+$a = random(1, 4, 1);
+$d = random(1, 3, 1);
+$b = $a + $d;
+$c = random(1, $b - 1, 1);
+$k = random(1, 5, 1);
+$m = random(1, 9, 1);
+$r = random(1, 5, 1);
+
+$num  = term($r, $a);
+$den  = "n^{$b}+" . term($k, $c) . "+$m";
+$lead = ($r == 1) ? "n^{$b}" : "$r n^{$b}";
+$bn   = ($d == 1) ? "\frac{1}{n}" : "\frac{1}{n^{$d}}";
+$answer = ($d == 1) ? "diverges" : "converges";
+
+Context("Numeric");
+$verdict = PopUp(["?", "converges", "diverges"], $answer);
+
+BEGIN_PGML
+Determine the convergence or divergence of the following series:
+
+>>[``\sum_{n=2}^\infty\frac{[$num]}{[$den]}``]<<
+
+This series [_]{$verdict}.
+END_PGML
+
+if ($d == 1) {
+    $pseries = "the harmonic series ([`p`]-series with [`p=1`]), which diverges, and therefore the given series diverges too";
+} else {
+    $pseries = "a [`p`]-series with [`p=$d>1`], which converges, and therefore so does the given series";
+}
+
+BEGIN_PGML_SOLUTION
+For large [`n`] the highest-degree terms dominate, so the summand behaves like
+
+>>[``\frac{[$num]}{n^{[$b]}} = [$r]\cdot[$bn].``]<<
+
+Compare against [`b_n = [$bn]`] using the limit comparison test:
+
+>>[``\lim_{n\to\infty}\frac{a_n}{b_n} = \lim_{n\to\infty}\frac{[$num]}{[$den]}\cdot\frac{n^{[$d]}}{1} = \lim_{n\to\infty}\frac{[$lead]}{[$den]} = [$r].``]<<
+
+The limit is finite and positive, so both series do the same thing.  The comparison
+series [`\sum [$bn]`] is [$pseries]**.
+
+*Answer:* [$answer]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

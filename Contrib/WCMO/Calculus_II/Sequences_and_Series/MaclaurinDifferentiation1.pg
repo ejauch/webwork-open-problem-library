@@ -1,0 +1,91 @@
+## DESCRIPTION
+## Calculus II: Differentiate the Maclaurin series for 1/(1-rx) twice to obtain the series for 1/(1-rx)^3.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Representations of functions as series')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'Maclaurin series', 'term by term differentiation', 'geometric series')
+## Level(5)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# f(x) = 1/(1 - r x)^3 with r = +/- 2..5;  the series is sum (n+1)(n+2) r^n x^n / 2.
+$a = random(2, 5, 1);
+$r = $a * list_random(1, -1);
+
+Context("Numeric");
+Context()->variables->are(n => "Real", x => "Real");
+Context()->variables->set(
+    n => { limits => [0, 4], resolution => 1 },
+    x => { limits => [0.2, 1] },
+);
+$term = Formula("(n+1)*(n+2)*($r)^n*x^n/2");
+
+# Fixed test points (n, x) that include odd n, so a dropped sign or (-1)^n can't
+# slip through when the random points happen to all have even n.
+$term->{test_points} = [[0, 0.6], [1, 0.7], [2, 0.9], [3, 1.1], [4, 0.8], [5, 1.2], [1, 1.3], [3, 0.5]];
+
+# TeX pieces
+$den  = ($r > 0) ? "1-$a x" : "1+$a x";             # 1 - r x
+$rx   = ($r > 0) ? "$a x" : "-$a x";                 # r x
+$rn   = ($r > 0) ? "$a^n" : "(-$a)^n";               # r^n
+$rn1  = ($r > 0) ? "$a^{n+1}" : "(-$a)^{n+1}";       # r^(n+1)
+$rf   = ($r > 0) ? "$a" : "(-$a)";                   # r as a factor
+$two_r = 2 * $r;
+$c1 = 3 * $r;
+$c2 = 6 * $r**2;
+$c3 = 10 * $r**3;
+$expand = "1" . ($c1 > 0 ? "+" : "") . "${c1}x+${c2}x^2" . ($c3 > 0 ? "+" : "") . "${c3}x^3+\cdots";
+$R = "\frac{1}{$a}";
+
+BEGIN_PGML
+Use differentiation on the Maclaurin series for [`\displaystyle\frac{1}{[$den]}`] to
+find the Maclaurin series for [`\displaystyle\frac{1}{([$den])^3}`].  Index the series
+so that the [`0`]th term is nonzero.
+
+Write the series as [`\displaystyle\sum_{n=0}^{\infty}a_n`], where
+
+[`a_n =`] [_____________________________]{$term}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+Start from the geometric series
+
+>>[``\frac{1}{[$den]} = \sum_{n=0}^\infty ([$rx])^n = \sum_{n=0}^\infty [$rn] x^n.``]<<
+
+Differentiate both sides term by term.  The chain rule gives
+[`\frac{d}{dx}([$den])^{-1} = [$r]([$den])^{-2}`], and the [`n=0`] term dies:
+
+>>[``\frac{[$r]}{([$den])^2} = \sum_{n=1}^\infty n\,[$rn] x^{n-1} \implies \frac{1}{([$den])^2} = \sum_{n=0}^\infty (n+1)[$rn] x^n,``]<<
+
+after reindexing with [`n\to n+1`] and dividing by [`[$r]`].  Differentiate once more.  Now
+[`\frac{d}{dx}([$den])^{-2} = [$two_r]([$den])^{-3}`]:
+
+>>[``\frac{[$two_r]}{([$den])^3} = \sum_{n=1}^\infty n(n+1)[$rn] x^{n-1}.``]<<
+
+Shift the index with [`n\to n+1`] so the first term is the constant one, then divide
+by [`[$two_r]`]:
+
+>>[``\frac{1}{([$den])^3} = \frac{1}{[$two_r]}\sum_{n=0}^\infty (n+1)(n+2)[$rn1]x^n = \sum_{n=0}^\infty \frac{(n+1)(n+2)[$rn]}{2}x^n.``]<<
+
+Checking the first few coefficients against [`([$den])^{-3} = [$expand]`]:
+[`n=0`] gives [`\frac{(1)(2)}{2}=1`], [`n=1`] gives [`\frac{(2)(3)}{2}[$rf]=[$c1]`], and [`n=2`] gives
+[`\frac{(3)(4)}{2}[$rf]^2=[$c2]`].
+
+*Answer:* [`a_n = \dfrac{(n+1)(n+2)[$rn]}{2}x^n`] for [`|x|<[$R]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

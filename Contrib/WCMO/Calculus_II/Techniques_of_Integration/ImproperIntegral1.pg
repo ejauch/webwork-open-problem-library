@@ -1,0 +1,152 @@
+## DESCRIPTION
+## Calculus II: Improper integral with an infinite discontinuity at the lower endpoint.
+## Randomized: k / (x-c)^(1/n) on [c, c+L], n = 2 or 3, L a perfect n-th power.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Integrals')
+## DBsection('Improper integrals')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'improper integral', 'discontinuous integrand', 'convergence')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+
+##############################################################
+# Parameters:  integral from c to c+L of k / (x-c)^(1/n) dx
+#   = (k n/(n-1)) * L^((n-1)/n),  with L = Lr^n so the value is rational
+##############################################################
+$n  = random(2, 3, 1);
+$c  = random(1, 5, 1);
+$k  = random(2, 9, 1);
+$Lr = ($n == 2) ? random(1, 3, 1) : random(1, 2, 1);
+$L  = $Lr**$n;
+$top = $c + $L;
+
+($an, $ad) = frac_($k * $n * $Lr**($n - 1), $n - 1);
+
+Context("Numeric");
+Context()->strings->add(DNC => {});
+$ans = Compute(fans($an, $ad));
+
+$xc       = sum_tex([1, 1, 'x'], [-$c, 1, '']);
+$ac       = sum_tex([1, 1, 'a'], [-$c, 1, '']);
+$root     = ($n == 2) ? "\sqrt{$xc}" : "\sqrt[3]{$xc}";
+$pw       = "-1/$n";
+$pw2      = ($n - 1) . "/$n";
+$coef_tex = ftex($k * $n, $n - 1);
+$ans_tex  = ftex($an, $ad);
+$ans_dec  = ($ad == 1) ? '' : ' = ' . dec_($an / $ad);
+$rhs      = ($Lr == 1) ? $coef_tex : "$coef_tex\cdot " . ($Lr**($n - 1));
+
+BEGIN_PGML
+Evaluate the following integral if it converges; otherwise, if it does not
+converge, enter [|DNC|].
+
+>>[``\int_{[$c]}^{[$top]}\frac{[$k]}{[$root]}\,dx``]<<
+
+[__________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The integrand is undefined at [`x=[$c]`], so this is an improper integral and must be
+written as a limit:
+
+>>[``\int_{[$c]}^{[$top]}\frac{[$k]}{[$root]}\,dx = \lim_{a\to [$c]^{+}}\int_{a}^{[$top]} [$k]([$xc])^{[$pw]}\,dx.``]<<
+
+Antidifferentiating with [`u=[$xc]`],
+
+>>[``\int [$k]([$xc])^{[$pw]}dx = [$k]\cdot\frac{([$xc])^{[$pw2]}}{[$pw2]} = [$coef_tex]([$xc])^{[$pw2]},``]<<
+
+so
+
+>>[``\lim_{a\to [$c]^{+}}\left[[$coef_tex]([$xc])^{[$pw2]}\right]_{a}^{[$top]} = [$coef_tex]([$L])^{[$pw2]} - \lim_{a\to [$c]^{+}}[$coef_tex]([$ac])^{[$pw2]} = [$rhs] - 0 = [$ans_tex].``]<<
+
+The integral converges to [`[$ans_tex]`].
+
+*Answer:* [`[$ans_tex][$ans_dec]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

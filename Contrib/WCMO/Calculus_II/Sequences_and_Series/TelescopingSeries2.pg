@@ -1,0 +1,87 @@
+## DESCRIPTION
+## Calculus II: Telescoping series c*2/(n(n+2)) (gap 2): partial sum formula and total sum.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Partial sums')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'series', 'telescoping', 'partial sums', 'partial fractions')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Reduced fraction n/d as a TeX string.
+sub fracTeX {
+    my ($n, $d) = @_;
+    if ($d < 0) { $n = -$n; $d = -$d; }
+    my $g = gcd(abs($n), $d) || 1;
+    $n /= $g; $d /= $g;
+    return "$n" if $d == 1;
+    return ($n < 0 ? "-" : "") . "\frac{" . abs($n) . "}{$d}";
+}
+
+# Series  sum a/(n(n+2))  with a = 2c, so the partial fractions are c/n - c/(n+2).
+$c = random(1, 6, 1);
+$a = 2 * $c;
+
+Context("Numeric");
+Context()->variables->are(N => "Real");
+Context()->variables->set(N => { limits => [1, 30] });
+Context()->strings->add(div => {});
+Context()->flags->set(reduceConstants => 0);    # keep 3/2 as a fraction in the displayed answer
+
+($Sn, $Sd) = reduce(3 * $c, 2);
+$Sstr = ($Sd == 1) ? "$Sn" : "$Sn/$Sd";
+$sn   = Formula("$Sstr - $c/(N+1) - $c/(N+2)");
+$sum  = Compute("$Sstr");
+
+# TeX pieces for the solution: unreduced c/k so the cancellation is easy to see
+@t     = map { $_ == 1 ? "$c" : "\frac{$c}{$_}" } (1 .. 5);
+@r     = map { fracTeX($c, $_) } (1 .. 2);
+$S_tex = fracTeX(3 * $c, 2);
+
+BEGIN_PGML
+For the following series find:
+
+a. A formula for the partial sum [`S_N`].
+b. Determine whether the series converges or diverges.  Enter the value if it
+converges and [|div|] if it diverges.
+
+>>[``\sum_{n=1}^\infty \frac{[$a]}{n(n+2)}``]<<
+
+[`S_N =`] [_____________________________________]{$sn}
+
+[`S =`] [_____________]{$sum}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+Partial fractions give [`\dfrac{[$a]}{n(n+2)} = \dfrac{[$c]}{n}-\dfrac{[$c]}{n+2}`].  Writing
+out the partial sum,
+
+>>[``S_N = \left([$t[0]]-[$t[2]]\right)+\left([$t[1]]-[$t[3]]\right)+\left([$t[2]]-[$t[4]]\right)+\cdots+\left(\frac{[$c]}{N}-\frac{[$c]}{N+2}\right).``]<<
+
+With a gap of [`2`], each negative piece cancels the positive piece two terms later.
+The first two positive terms survive, as do the last two negative terms:
+
+>>[``S_N = [$r[0]]+[$r[1]]-\frac{[$c]}{N+1}-\frac{[$c]}{N+2}.``]<<
+
+Letting [`N\to\infty`],
+
+>>[``S = [$r[0]]+[$r[1]] = [$S_tex].``]<<
+
+*Answer:* [`S_N = [$S_tex]-\frac{[$c]}{N+1}-\frac{[$c]}{N+2}`] and [`S=[$S_tex]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

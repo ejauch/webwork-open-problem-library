@@ -1,0 +1,163 @@
+## DESCRIPTION
+## Calculus II: Indefinite integral by partial fractions: cubic denominator with three distinct linear factors.
+## Randomized: N / ((x-p)(x-q)(x+q)), denominator shown expanded so it factors by grouping.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Techniques of integration')
+## DBsection('Partial fractions')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'partial fractions', 'indefinite integral', 'factoring by grouping')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserFormulaUpToConstant.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+
+##############################################################
+# Parameters: denominator x^3 - p x^2 - q^2 x + p q^2 = (x-p)(x-q)(x+q)
+#   numerator N = m |p^2 - q^2| so that A is an integer
+##############################################################
+$q = random(2, 5, 1);
+do { $p = random(1, 5, 1) } until ($p != $q);
+$m = random(1, 2, 1);
+$N = $m * abs($p**2 - $q**2);
+@A  = frac_($N, ($p - $q) * ($p + $q));
+@B  = frac_($N, ($q - $p) * (2 * $q));
+@C0 = frac_($N, (-$q - $p) * (-2 * $q));
+
+Context("Numeric");
+Context()->flags->set(reduceConstants => 0, reduceConstantFunctions => 0);
+$big = max($p, $q);
+Context()->variables->set(x => { limits => [$big + 1, $big + 5] });
+
+$ans = FormulaUpToConstant(
+    sum_str([@A, "ln(abs(x-$p))"], [@B, "ln(abs(x-$q))"], [@C0, "ln(abs(x+$q))"]) . " + C"
+);
+
+$q2    = $q**2;
+$den   = sum_tex([1, 1, 'x^3'], [-$p, 1, 'x^2'], [-$q2, 1, 'x'], [$p * $q2, 1, '']);
+$xp    = "x-$p"; $xq = "x-$q"; $xmq = "x+$q";
+$A_tex = ftex(@A); $B_tex = ftex(@B); $C_tex = ftex(@C0);
+$pa1 = $p - $q; $pa2 = $p + $q;  $pa = $pa1 * $pa2;
+$pb1 = $q - $p; $pb2 = 2 * $q;   $pb = $pb1 * $pb2;
+$pc1 = -$q - $p; $pc2 = -2 * $q; $pc = $pc1 * $pc2;
+$pa_tex = sum_tex([$pa, 1, 'A']); $pb_tex = sum_tex([$pb, 1, 'B']); $pc_tex = sum_tex([$pc, 1, 'C_0']);
+$split  = sum_tex([@A, "\int\frac{dx}{$xp}"], [@B, "\int\frac{dx}{$xq}"], [@C0, "\int\frac{dx}{$xmq}"]);
+$result = sum_tex([@A, "\ln|$xp|"], [@B, "\ln|$xq|"], [@C0, "\ln|$xmq|"]);
+
+BEGIN_PGML
+Evaluate the integral given below:
+
+>>[``\int \frac{[$N]\,dx}{[$den]}``]<<
+
+Use [|C|] for the constant of integration.
+
+[_______________________________________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+Factor the denominator by grouping:
+
+>>[``[$den] = x^2([$xp])-[$q2]([$xp]) = ([$xp])\left(x^2-[$q2]\right) = ([$xp])([$xq])([$xmq]).``]<<
+
+With three distinct linear factors,
+
+>>[``\frac{[$N]}{([$xp])([$xq])([$xmq])} = \frac{A}{[$xp]}+\frac{B}{[$xq]}+\frac{C_0}{[$xmq]},``]<<
+
+so [`[$N] = A([$xq])([$xmq])+B([$xp])([$xmq])+C_0([$xp])([$xq])`].  Substituting the roots one at a
+time:
+
+* [`x=[$p]`]: [`[$N] = A([$pa1])([$pa2]) = [$pa_tex]`], so [`A=[$A_tex]`].
+* [`x=[$q]`]: [`[$N] = B([$pb1])([$pb2]) = [$pb_tex]`], so [`B=[$B_tex]`].
+* [`x=-[$q]`]: [`[$N] = C_0([$pc1])([$pc2]) = [$pc_tex]`], so [`C_0=[$C_tex]`].
+
+Therefore
+
+>>[``\int \frac{[$N]\,dx}{[$den]} = [$split]``]<<
+
+>>[``= [$result]+C.``]<<
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

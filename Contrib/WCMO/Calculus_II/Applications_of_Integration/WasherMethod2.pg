@@ -1,0 +1,175 @@
+## DESCRIPTION
+## Calculus II: Volume of a sphere with a cylindrical hole drilled through its center (napkin ring).
+## Randomized: ball radius R, hole radius r.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Applications of integration')
+## DBsection('Volumes by washers')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'volume', 'washer method', 'napkin ring', 'solid of revolution')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGtikz.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+
+##############################################################
+# Parameters: ball of radius R, hole of radius r.  With H = R^2 - r^2,
+#   V = pi int_{-sqrt H}^{sqrt H} (H - y^2) dy = (4/3) pi H^(3/2)
+##############################################################
+$R  = random(8, 16, 1);
+$r  = random(2, $R - 3, 1);
+$R2 = $R**2; $r2 = $r**2;
+$H  = $R2 - $r2;
+($so, $sr) = sqrt_parts($H);                  # sqrt(H) = so sqrt(sr)
+($vn, $vd) = frac_(4 * $H * $so, 3);          # V = (vn/vd) sqrt(sr) pi
+
+Context("Numeric");
+$rad = ($sr == 1) ? '' : "*sqrt($sr)";
+$ans = Compute("$vn$rad*pi" . ($vd == 1 ? '' : "/$vd"));
+
+$sH_tex = sqrt_tex($H);
+$numtex = $vn . ($sr == 1 ? '' : "\sqrt{$sr}") . '\,\pi';
+$V_tex  = ($vd == 1) ? $numtex : "\frac{$numtex}{$vd}";
+$H32    = ftex(4, 3) . "\pi\left($H\right)^{3/2}";
+$approx = sprintf('%.2f', 4 / 3 * 3.14159265358979 * $H**1.5);
+
+##############################################################
+# Graph (drawn at the same size for every R)
+##############################################################
+$sc  = sprintf('%.4f', 3.52 / $R);
+$ax  = n3(1.19 * $R);
+$cl  = n3($R + 0.5);
+$hy  = n3(sqrt($H));
+$dg  = n3($R / sqrt(2));
+$hr  = n3(-$R / 2);
+($lx, $ly) = (n3(0.74 * $R), n3(-0.78 * $R));
+
+$graph = createTikZImage();
+$graph->tikzOptions("scale=$sc");
+$graph->BEGIN_TIKZ
+\draw[->] (-$ax,0) -- ($ax,0) node[below right] {\(x\)};
+\draw[->] (0,-$ax) -- (0,$ax) node[above left] {\(y\)};
+\begin{scope}
+\clip (0,0) circle[radius=$R];
+\fill[blue!20] (-$cl,-$cl) rectangle (-$r,$cl);
+\fill[blue!20] ($r,-$cl) rectangle ($cl,$cl);
+\end{scope}
+\draw[very thick,blue] (0,0) circle[radius=$R];
+\draw[very thick,red] (-$r,-$hy) -- (-$r,$hy);
+\draw[very thick,red] ($r,-$hy) -- ($r,$hy);
+\draw[<->] (0,0) -- node[above,sloped,scale=0.9] {\($R\)} ($dg,$dg);
+\draw[<->] (0,$hr) -- node[below,scale=0.9] {\($r\)} ($r,$hr);
+\node[blue,anchor=west] at ($lx,$ly) {\(x^2+y^2=$R2\)};
+END_TIKZ
+
+BEGIN_PGML
+A ball of radius [`[$R]`] has a round hole of radius [`[$r]`] drilled through its center.
+Find the volume of the resulting solid.
+
+Volume = [__________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+Put the center of the ball at the origin and drill along the [`y`]-axis.  A cross
+section of the ball is the disk bounded by [`x^2+y^2=[$R2]`], and the drill removes
+the strip [`|x| \le [$r]`].
+
+>>[@ image(insertGraph($graph), width => 300, tex_size => 450,
+   alt => "A circle of radius $R centered at the origin with a vertical strip of half-width $r removed.") @]*<<
+
+Rotating the shaded cross section about the [`y`]-axis gives washers with outer
+radius [`\sqrt{[$R2]-y^2}`] and inner radius [`[$r]`].  The solid runs from
+[`y=-[$sH_tex]`] to [`y=[$sH_tex]`], where the cylinder meets the sphere
+(since [`[$R2]-y^2=[$r2]`]).
+
+>>[``V = \pi\int_{-[$sH_tex]}^{[$sH_tex]}\Big[\left(\sqrt{[$R2]-y^2}\right)^2 - [$r]^2\Big]dy = \pi\int_{-[$sH_tex]}^{[$sH_tex]}\left([$H]-y^2\right)dy``]<<
+
+>>[``= \pi\left[\,[$H]y - \frac{y^3}{3}\,\right]_{-[$sH_tex]}^{[$sH_tex]} = [$H32] = [$V_tex] \approx [$approx].``]<<
+
+*Answer:* [`[$V_tex]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

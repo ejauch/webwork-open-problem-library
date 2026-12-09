@@ -1,0 +1,188 @@
+## DESCRIPTION
+## Calculus II: Centroid of the region between y = k/x + s and its tangent line at x = 1, using vertical slices.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Applications of integration')
+## DBsection('Center of gravity')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'centroid', 'center of mass', 'moments', 'vertical slices')
+## Level(5)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGtikz.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Reduced fraction n/d as a TeX string.
+sub fracTeX {
+    my ($n, $d) = @_;
+    if ($d < 0) { $n = -$n; $d = -$d; }
+    my $g = gcd(abs($n), $d) || 1;
+    $n /= $g; $d /= $g;
+    return "$n" if $d == 1;
+    return ($n < 0 ? "-" : "") . "\frac{" . abs($n) . "}{$d}";
+}
+
+# Top:    y = k/x + s            with k = a^2 j
+# Bottom: y = (2aj + s) - j x    (the tangent line to the top curve at x = a)
+# Interval [p, q] with a <= p < q.  The difference is j(x-a)^2/x >= 0, so the curve
+# stays on top, and x times the difference is the clean polynomial j(x-a)^2.
+$a = random(1, 2, 1);
+$j = random(1, 3, 1);
+$j = 1 if ($a == 2 && $j == 3);          # keeps the numbers (and the graph) a reasonable size
+$s = random(0, 2, 1);
+$k = $a**2 * $j;
+$al = 2 * $a * $j + $s;                 # intercept of the line
+@ints = ($a == 1) ? ([1, 2], [1, 3], [2, 3], [2, 4], [1, 4], [3, 4]) : ([2, 3], [2, 4], [3, 4], [3, 5], [2, 5], [4, 5]);
+($p, $q) = @{ $ints[ random(0, $#ints, 1) ] };
+
+# Moments (density cancels)
+#   M   = k ln(q/p) + Mrn/2
+#   M_y = j((q-a)^3 - (p-a)^3)/3
+#   M_x = Mxn/(6pq) + k s ln(q/p)
+$Mrn = 2 * ($s - $al) * ($q - $p) + $j * ($q**2 - $p**2);
+$Myn = $j * (($q - $a)**3 - ($p - $a)**3);
+$Mxn = 3 * $k**2 * ($q - $p) + 3 * $p * $q * ($s**2 - $al**2) * ($q - $p)
+    + 3 * $p * $q * $al * $j * ($q**2 - $p**2) - $p * $q * $j**2 * ($q**3 - $p**3);
+
+$lnqp  = log($q / $p);
+$Mval  = $k * $lnqp + $Mrn / 2;
+$Myval = $Myn / 3;
+$Mxval = $Mxn / (6 * $p * $q) + $k * $s * $lnqp;
+$xbar  = sprintf("%.6f", $Myval / $Mval);
+$ybar  = sprintf("%.6f", $Mxval / $Mval);
+$xr    = sprintf("%.2f", $Myval / $Mval);
+$yr    = sprintf("%.2f", $Mxval / $Mval);
+$MvalD = sprintf("%.5f", $Mval);
+$MxD   = sprintf("%.5f", $Mxval);
+
+# The exact centroid involves logarithms, so the answer key is the 6-decimal value
+# (students round to hundredths; the tolerance is 0.01).
+Context("Point");
+Context()->flags->set(tolerance => 0.01, tolType => 'absolute');
+$ans = Compute("($xbar, $ybar)");
+
+# TeX pieces
+$topTeX = (($k == 1) ? "x^{-1}" : "\frac{$k}{x}") . (($s > 0) ? "+$s" : "");
+$botTeX = "$al-" . (($j == 1) ? "" : "$j") . "x";
+$topTxt = (($k == 1) ? "1/x" : "$k/x") . (($s > 0) ? " + $s" : "");    # plain text for alt tags
+$botTxt = "$al - " . (($j == 1) ? "" : "$j") . "x";
+$jx     = ($j == 1) ? "" : "$j";
+$xa     = "(x-$a)";
+$diffTeX = "\frac{" . $jx . "$xa^2}{x}";
+($rq, $rp) = reduce($q, $p);
+$lnTeX  = ($rp == 1) ? "\ln $rq" : "\ln\frac{$rq}{$rp}";
+$kln    = (($k == 1) ? "" : "$k") . $lnTeX;
+$Mrat   = fracTeX($Mrn, 2);
+$MTeX   = $kln . (($Mrn < 0) ? "" : "+") . $Mrat;
+$MyTeX  = fracTeX($Myn, 3);
+$Mxrat  = fracTeX($Mxn, 6 * $p * $q);
+$ks     = $k * $s;
+$MxTeX  = ($s == 0) ? $Mxrat : $Mxrat . "+" . (($ks == 1) ? "" : "$ks") . $lnTeX;
+$MxTeX  = (($ks == 1) ? "" : "$ks") . $lnTeX if ($s > 0 && $Mxn == 0);
+$twoa   = 2 * $a;
+$a2     = $a**2;
+$a2ln   = ($a2 == 1) ? "\ln x" : "$a2\ln x";
+$Mwork  = $jx . "\left[\frac{x^2}{2}-$twoa x+$a2ln\right]_{$p}^{$q}";
+
+# Graph window
+$xmax = $q + 0.7;
+$ymax = $k / $p + $s + 0.7;    # top curve is highest at the left end x = p
+$ylow = $al - $j * $q;         # bottom line is lowest at the right end x = q
+$ymin = (($ylow < 0) ? $ylow : 0) - 0.7;
+$xs   = sprintf("%.4f", 5.2 / ($xmax + 0.5));
+$ys   = sprintf("%.4f", 4.6 / ($ymax - $ymin));
+$tlo  = sprintf("%.3f", $k / ($ymax - $s));                     # top curve hits ymax
+$llo  = ($al - $ymax) / $j;  $llo = -0.4 if $llo < -0.4;        # line hits ymax
+$lhi  = ($al - $ymin) / $j;  $lhi = $xmax - 0.2 if $lhi > $xmax - 0.2;
+$llo  = sprintf("%.3f", $llo);
+$lhi  = sprintf("%.3f", $lhi);
+$yt1  = int($ymin + 0.3); $yt1++ if $yt1 < $ymin + 0.3;
+$ystep = ($ymax - $ymin > 8) ? 2 : 1;
+$ytk  = join(",", grep { $_ != 0 && $_ % $ystep == 0 } ($yt1 .. int($ymax - 0.3)));
+$xtk  = join(",", (1 .. $q));
+$tick = sprintf("%.3f", 0.08 / $ys);
+$xtick = sprintf("%.3f", 0.08 / $xs);
+$Tp = $k / $p + $s;  $Tq = $k / $q + $s;
+$Bp = $al - $j * $p; $Bq = $al - $j * $q;
+$tlx = $q + 0.1;
+$tly = sprintf("%.3f", $k / $tlx + $s + 0.15 / $ys);
+# Label the line just below the region's lower-right corner, where the line has
+# already passed x = q, so the label clears the shading and the dashed edge.
+$bly = $Bq - 0.12 * ($ymax - $ymin);
+$bly = $ymin + 0.02 * ($ymax - $ymin) if $bly < $ymin + 0.02 * ($ymax - $ymin);
+$banchor = "south west,xshift=2pt";
+# If that would crowd the x-axis and its tick labels, label the line on its left side
+# near x = 2.4 instead.  The region lies to the right of the line, so below-left of a
+# point on this falling line is always open space.
+if ($bly > -0.2 * ($ymax - $ymin) && $bly < 0.05 * ($ymax - $ymin)) {
+    $bly = $al - 2.4 * $j;
+    $banchor = "north east,xshift=-3pt";
+}
+$blx = sprintf("%.3f", ($al - $bly) / $j);
+$bly = sprintf("%.3f", $bly);
+
+$graph = createTikZImage();
+$graph->tikzOptions("xscale=$xs, yscale=$ys");
+$graph->BEGIN_TIKZ
+\draw[->] (-0.5,0) -- ($xmax,0) node[below right] {\(x\)};
+\draw[->] (0,$ymin) -- (0,$ymax) node[above left] {\(y\)};
+\foreach \i in {$xtk} \draw (\i,$tick) -- (\i,-$tick) node[below,scale=0.8] {\(\i\)};
+\foreach \j in {$ytk} \draw ($xtick,\j) -- (-$xtick,\j) node[left,scale=0.8] {\(\j\)};
+\fill[blue!20]
+  plot[domain=$p:$q,smooth,variable=\x] ({\x},{$k/\x+$s}) --
+  ($q,$Bq) -- ($p,$Bp) -- cycle;
+\draw[very thick,blue,domain=$tlo:$xmax,smooth,variable=\x] plot ({\x},{$k/\x+$s});
+\draw[very thick,red,domain=$llo:$lhi,smooth,variable=\x] plot ({\x},{$al-$j*\x});
+\draw[dashed] ($p,$Bp) -- ($p,$Tp);
+\draw[dashed] ($q,$Bq) -- ($q,$Tq);
+\node[blue,anchor=south west] at ($tlx,$tly) {\(y=$topTeX\)};
+\node[red,anchor=$banchor] at ($blx,$bly) {\(y=$botTeX\)};
+END_TIKZ
+
+BEGIN_PGML
+Find the centroid of the region bounded by the two functions on the given interval:
+
+>>[``y=[$topTeX],\qquad y=[$botTeX],\qquad [[$p],[$q]]``]<<
+
+Give your answer below as a point, with coordinates rounded to the nearest hundredth.
+
+Centroid = [__________________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The centroid is [`\left(\dfrac{M_y}{M},\dfrac{M_x}{M}\right)`].  Sketching the region
+shows vertical slices are the right orientation, with [`y=[$topTeX]`] on top and
+[`y=[$botTeX]`] on the bottom across [`[[$p],[$q]]`].  (The line is tangent to the curve
+at [`x=[$a]`], and their difference is [`[$diffTeX]\ge 0`].)
+
+>>[@ image(insertGraph($graph), width => 340, tex_size => 500,
+   alt => "The region between y = $topTxt above and y = $botTxt below, from x = $p to x = $q.") @]*<<
+
+The density [`\rho`] cancels in the final ratios, so it is omitted below.  Since the
+difference of the two functions is [`[$diffTeX]`],
+
+>>[``M=\int_{[$p]}^{[$q]}[$diffTeX]\,dx = [$Mwork] = [$MTeX]\approx [$MvalD]``]<<
+
+>>[``M_y=\int_{[$p]}^{[$q]} x\cdot[$diffTeX]\,dx = [$jx]\int_{[$p]}^{[$q]}[$xa]^2\,dx = [$jx]\left[\frac{[$xa]^3}{3}\right]_{[$p]}^{[$q]} = [$MyTeX]``]<<
+
+>>[``M_x=\frac{1}{2}\int_{[$p]}^{[$q]}\left[\left([$topTeX]\right)^2-\left([$botTeX]\right)^2\right]dx = [$MxTeX]\approx [$MxD]``]<<
+
+Dividing,
+
+>>[``\frac{M_y}{M}\approx [$xbar],\qquad \frac{M_x}{M}\approx [$ybar].``]<<
+
+*Answer:* [`([$xr],\,[$yr])`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

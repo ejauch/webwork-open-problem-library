@@ -1,0 +1,112 @@
+## DESCRIPTION
+## Calculus II: Parametric curves - point, slope, and equation of the tangent line at a given value of t
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Parametric')
+## DBsection('Tangents, velocity, and speed')
+## Date('12/1/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('parametric','derivative','tangent line','slope')
+
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",      # Standard macros for PG language
+    "PGML.pl",            # PGML markup and Math Objects
+    "contextFraction.pl",
+    "answerHints.pl",
+    "PGcourse.pl",        # Customization file for the course
+);
+
+Context("Fraction");
+Context()->variables->are(x => 'Real', t => 'Real');
+
+# x = t^2 + a t,  y = t^3 - b t + c,  tangent line at t = t0
+$a = non_zero_random(-4, 4, 1);
+$b = random(1, 6, 1);
+$c = random(-5, 5, 1);
+do { $t0 = list_random(-2, -1, 1, 2) }
+    until (2 * $t0 + $a != 0 && 3 * $t0**2 - $b != 0);
+
+$xt   = Formula("t^2 + $a t")->reduce;
+$yt   = Formula("t^3 - $b t + $c")->reduce;
+$dxdt = Formula("2 t + $a")->reduce;
+$dydt = Formula("3 t^2 - $b")->reduce;
+
+$x0    = $t0**2 + $a * $t0;
+$y0    = $t0**3 - $b * $t0 + $c;
+$dx0   = 2 * $t0 + $a;
+$dy0   = 3 * $t0**2 - $b;
+$m     = Fraction($dy0, $dx0);
+
+# tangent line y = (N1 x + N2)/D, written over a common positive denominator
+$N1 = $dy0;
+$N2 = $y0 * $dx0 - $dy0 * $x0;
+$D  = $dx0;
+if ($D < 0) { ($N1, $N2, $D) = (-$N1, -$N2, -$D) }
+$g = gcd(gcd(abs($N1), abs($N2)), $D);
+($N1, $N2, $D) = ($N1 / $g, $N2 / $g, $D / $g);
+$lineStr = ($N1 == 1 ? 'x' : ($N1 == -1 ? '-x' : "$N1 x"))
+    . ($N2 == 0 ? '' : ($N2 > 0 ? " + $N2" : ' - ' . (-$N2)));
+$line = $D == 1 ? Formula($lineStr) : Formula("($lineStr)/$D");
+
+# "v - c" written with the correct sign, for the solution
+sub minusConst { my ($v, $c) = @_; return $c == 0 ? $v : ($c > 0 ? "$v - $c" : "$v + " . (-$c)); }
+$yMinus = minusConst('y', $y0);
+$xMinus = minusConst('x', $x0);
+
+# HINTS: messages for common wrong answers.
+@slopeHintList = (
+    [ Fraction($dx0, $dy0), "That is \(dx/dy\). The slope is \(\dfrac{dy/dt}{dx/dt}\)." ],
+    [ Fraction($dy0, 1),    "That is \(dy/dt\) at \(t = $t0\). Divide it by \(dx/dt\) at \(t = $t0\)." ],
+);
+$slopeCmp = $m->cmp->withPostFilter(AnswerHints(
+    map { ($_->[0] => $_->[1]) } grep { $_->[0] != $m } @slopeHintList
+));
+$swapLine = Formula("($m) (x - ($y0)) + ($x0)");
+$lineCmp  = $line->cmp->withPostFilter(AnswerHints(
+    ($swapLine == $line ? () : ($swapLine =>
+        "It looks like the coordinates of the point are switched. "
+        . "Use \(y - y_0 = m(x - x_0)\) with \((x_0, y_0) = ($x0, $y0)\).")),
+));
+
+BEGIN_PGML
+A curve is given by the parametric equations
+
+>>[`x = [$xt], \qquad y = [$yt]`]<<
+
+Consider the tangent line to the curve at the point where [`t = [$t0]`].
+
+a. The point on the curve where [`t = [$t0]`] is
+
+    [`(x_0, y_0) = (`] [____]{$x0} [`,`] [____]{$y0} [`)`]
+
+b. The slope of the tangent line at that point is
+
+    [`m = `] [______]{$slopeCmp}
+
+c. An equation of the tangent line is
+
+    [`y = `] [______________]{$lineCmp}
+
+Give exact answers. Fractions such as 5/3 are fine.
+END_PGML
+
+BEGIN_PGML_SOLUTION
+a. Substitute [`t = [$t0]`] into the parametric equations:
+[`x_0 = [$x0]`] and [`y_0 = [$y0]`].
+
+b. Differentiate: [`\dfrac{dx}{dt} = [$dxdt]`] and [`\dfrac{dy}{dt} = [$dydt]`]. At [`t = [$t0]`],
+[`\dfrac{dx}{dt} = [$dx0]`] and [`\dfrac{dy}{dt} = [$dy0]`], so
+
+>>[`m = \dfrac{dy/dt}{dx/dt} = \dfrac{[$dy0]}{[$dx0]} = [$m].`]<<
+
+c. Using point-slope form, [`[$yMinus] = [$m]\,([$xMinus])`], which simplifies to
+
+>>[`y = [$line].`]<<
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

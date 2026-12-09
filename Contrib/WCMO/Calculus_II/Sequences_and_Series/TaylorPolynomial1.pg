@@ -1,0 +1,77 @@
+## DESCRIPTION
+## Calculus II: Degree 4 Taylor polynomial of A e^x + B e^(-x) centered at c = 1 or 2.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Taylor polynomials')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'Taylor polynomial', 'exponential', 'derivatives')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# f(x) = A e^x + B e^(-x), degree 4 Taylor polynomial centered at c.
+$A = random(1, 4, 1);
+$B = random(1, 4, 1);
+$c = random(1, 2, 1);
+
+Context("Numeric");
+Context()->variables->set(x => { limits => [$c - 1, $c + 1] });
+
+# Even-order and odd-order derivative values at c.
+$eP   = ($c == 1) ? "e" : "e^$c";              # e^c, written cleanly for the answer key
+$AeP  = ($A == 1) ? $eP : "$A*$eP";
+$Estr = "($AeP + $B/$eP)";
+$Ostr = "($AeP - $B/$eP)";
+$T4 = Formula("$Estr + $Ostr*(x-$c) + $Estr*(x-$c)^2/2 + $Ostr*(x-$c)^3/6 + $Estr*(x-$c)^4/24");
+
+$Eval = sprintf("%.3f", $A * exp($c) + $B * exp(-$c));
+$Oval = sprintf("%.3f", $A * exp($c) - $B * exp(-$c));
+
+# TeX pieces
+$ec   = ($c == 1) ? "e" : "e^{$c}";
+$Atex = ($A == 1) ? "" : "$A";
+$Btex = ($B == 1) ? "" : "$B";
+$fTeX  = "${Atex}e^{x}+${Btex}e^{-x}";
+$fpTeX = "${Atex}e^{x}-${Btex}e^{-x}";
+$ETeX = "${Atex}$ec+\frac{$B}{$ec}";
+$OTeX = "${Atex}$ec-\frac{$B}{$ec}";
+$xc   = "(x-$c)";
+
+BEGIN_PGML
+Find the degree 4 Taylor Polynomial centered at [`c=[$c]`] for the following function:
+
+>>[``f(x)=[$fTeX]``]<<
+
+[`T_4(x) =`] [_________________________________________________]{$T4}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The derivatives alternate between two forms:
+
+>>[``f(x)=[$fTeX],\quad f'(x)=[$fpTeX],\quad f''(x)=[$fTeX],\quad f'''(x)=[$fpTeX],\quad f^{(4)}(x)=[$fTeX].``]<<
+
+Evaluating at [`c=[$c]`] gives only two values, [`[$ETeX]`] at the even orders and
+[`[$OTeX]`] at the odd orders.  Substituting into
+
+>>[``T_4(x)=\sum_{k=0}^{4}\frac{f^{(k)}([$c])}{k!}[$xc]^k,``]<<
+
+>>[``T_4(x) = \left([$ETeX]\right)+\left([$OTeX]\right)[$xc]+\frac{[$ETeX]}{2}[$xc]^2+\frac{[$OTeX]}{6}[$xc]^3+\frac{[$ETeX]}{24}[$xc]^4.``]<<
+
+Numerically the derivative values [`f^{(k)}([$c])`] alternate between about [`[$Eval]`]
+and [`[$Oval]`].
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

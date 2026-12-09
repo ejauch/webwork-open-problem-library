@@ -1,0 +1,155 @@
+## DESCRIPTION
+## Calculus II: Definite integral requiring integration by parts applied twice.
+## Randomized: integral of x^2 e^(kx) over [0, b].
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Techniques of integration')
+## DBsection('Integration by parts (without trigonometric functions)')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'integration by parts', 'exponential', 'definite integral')
+## Level(3)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+
+##############################################################
+# Parameters: integral from 0 to b of x^2 e^{kx} dx
+#   = ((k^2 b^2 - 2kb + 2) e^{kb} - 2) / k^3
+##############################################################
+$k  = random(1, 3, 1);
+$b  = random(1, 2, 1);
+$kb = $k * $b;
+$P  = $k**2 * $b**2 - 2 * $kb + 2;
+$k3 = $k**3;
+
+$estr = ($kb == 1) ? "e" : "e^$kb";
+$num  = (($P == 1) ? $estr : "$P*$estr") . " - 2";
+Context("Numeric");
+$ans = ($k3 == 1) ? Compute($num) : Compute("($num)/$k3");
+
+$ekx  = ($k == 1) ? 'e^{x}' : "e^{${k}x}";
+$ekb  = ($kb == 1) ? 'e' : "e^{$kb}";
+$v1   = sum_tex([1, $k, $ekx]);
+$over_x2 = ($k == 1) ? "x^2$ekx" : "\frac{x^2$ekx}{$k}";
+$over_x  = ($k == 1) ? "x$ekx" : "\frac{x$ekx}{$k}";
+$over_1  = ($k == 1) ? "$ekx" : "\frac{$ekx}{$k}";
+$I2      = "\int_0^{$b} x$ekx\,dx";
+$line1   = sum_tex([$b**2, $k, $ekb], [-2, $k, $I2]);
+$line2a  = sum_tex([$b, $k, $ekb], [-1, $k, "\int_0^{$b} $ekx\,dx"]);
+$line2b  = sum_tex([$b, $k, $ekb], [-1, $k**2, "\left($ekb - 1\right)"]);
+$I2val   = sum_tex([$kb - 1, $k**2, $ekb], [1, $k**2, '']);
+$final   = sum_tex([$b**2, $k, $ekb], [-2, $k, "\left($I2val\right)"]);
+$ans_tex = sum_tex([$P, $k3, $ekb], [-2, $k3, '']);
+$inv_k   = ($k == 1) ? '' : "\frac{1}{$k}";
+$two_k   = sum_tex([2, $k, '']);
+$approx  = sprintf('%.4f', ($P * exp($kb) - 2) / $k3);
+
+BEGIN_PGML
+Evaluate the following definite integral:
+
+>>[``\int_{0}^{[$b]}x^2[$ekx]\,dx``]<<
+
+[__________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+Integration by parts is needed twice.  First take [`u=x^2`] and [`dv=[$ekx]\,dx`], so
+[`du=2x\,dx`] and [`v=[$v1]`]:
+
+>>[``\int_0^{[$b]} x^2[$ekx]\,dx = \Big[[$over_x2]\Big]_0^{[$b]} - [$two_k]\int_0^{[$b]} x[$ekx]\,dx = [$line1].``]<<
+
+For the remaining integral take [`u=x`] and [`dv=[$ekx]\,dx`], so [`du=dx`] and
+[`v=[$v1]`]:
+
+>>[``\int_0^{[$b]} x[$ekx]\,dx = \Big[[$over_x]\Big]_0^{[$b]} - [$inv_k]\int_0^{[$b]} [$ekx]\,dx = [$line2b] = [$I2val].``]<<
+
+Therefore
+
+>>[``\int_0^{[$b]} x^2[$ekx]\,dx = [$final] = [$ans_tex] \approx [$approx]``]<<
+
+*Answer:* [`[$ans_tex]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

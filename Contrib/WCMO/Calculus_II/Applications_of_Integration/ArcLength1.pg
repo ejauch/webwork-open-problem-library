@@ -1,0 +1,103 @@
+## DESCRIPTION
+## Calculus II: Arc length of y = A x^4 + B x^(-2) with AB = 1/32, so 1 + (y')^2 is a perfect square.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Applications of integration')
+## DBsection('Arc length')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'arc length', 'perfect square', 'applications of integration')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Reduced fraction n/d as a TeX string.
+sub fracTeX {
+    my ($n, $d) = @_;
+    if ($d < 0) { $n = -$n; $d = -$d; }
+    my $g = gcd(abs($n), $d) || 1;
+    $n /= $g; $d /= $g;
+    return "$n" if $d == 1;
+    return ($n < 0 ? "-" : "") . "\frac{" . abs($n) . "}{$d}";
+}
+
+# y = x^4/(32B) + B x^(-2).  Because (x^4/(32B))' * (B x^(-2))' contributes a cross
+# term of exactly -1/2, the quantity 1 + (y')^2 is always a perfect square.
+@Bs = ([1, 2], [1, 1], [2, 1], [4, 1]);    # B = Bn/Bd
+($Bn, $Bd) = @{ $Bs[ random(0, $#Bs, 1) ] };
+@ints = ([1, 2], [1, 3], [2, 3], [1, 4], [2, 4]);
+($a, $b) = @{ $ints[ random(0, $#ints, 1) ] };
+
+$W = 32 * $Bn / $Bd;    # 16, 32, 64, 128
+$q = 8 * $Bn / $Bd;     # 4, 8, 16, 32   (y' = x^3/q - t x^-3)
+$t = 2 * $Bn / $Bd;     # 1, 2, 4, 8
+$q2 = $q * $q;
+$t2 = $t * $t;
+
+# TeX for B x^(-2), t x^(-3), and B/x^2
+$Bcoef = ($Bd == 2) ? "\frac{1}{2}" : (($Bn == 1) ? "" : "$Bn");
+$tcoef = ($t == 1) ? "" : "$t";
+$BoverX2 = ($Bd == 2) ? "\frac{1}{2x^2}" : "\frac{$Bn}{x^2}";
+
+# Exact length:  F(x) = x^4/(32B) - B/x^2,  L = F(b) - F(a)
+sub Fparts {    # returns (num, den) of F(x)
+    my $x = shift;
+    my ($n1, $d1) = ($x**4 * $Bd, 32 * $Bn);    # x^4/(32B)
+    my ($n2, $d2) = ($Bn, $Bd * $x**2);         # B/x^2
+    return ($n1 * $d2 - $n2 * $d1, $d1 * $d2);
+}
+($Fbn, $Fbd) = Fparts($b);
+($Fan, $Fad) = Fparts($a);
+($Ln, $Ld) = reduce($Fbn * $Fad - $Fan * $Fbd, $Fbd * $Fad);
+
+Context("Numeric");
+Context()->flags->set(tolerance => 0.005, tolType => 'absolute');
+$ans = Compute("$Ln/$Ld");
+
+$x4b = fracTeX($b**4, $W);
+$x4a = fracTeX($a**4, $W);
+$Bb  = fracTeX($Bn, $Bd * $b**2);
+$Ba  = fracTeX($Bn, $Bd * $a**2);
+$Ltex = fracTeX($Ln, $Ld);
+$Ldec = sprintf("%.2f", $Ln / $Ld);
+
+BEGIN_PGML
+What is the arc length over the given interval?
+
+>>[``y=\frac{x^{4}}{[$W]}+[$Bcoef]x^{-2},\qquad [[$a],[$b]]``]<<
+
+*Give your answer rounded to the nearest hundredth.*
+
+Arc length = [__________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+Arc length is [`\displaystyle L=\int_a^b\sqrt{1+\left(y'\right)^2}\,dx`].  Here
+
+>>[``y' = \frac{x^3}{[$q]}-[$tcoef]x^{-3},``]<<
+
+so the cross term in [`\left(y'\right)^2`] is [`-2\cdot\frac{x^3}{[$q]}\cdot\frac{[$t]}{x^3} = -\frac{1}{2}`] and
+
+>>[``1+\left(y'\right)^2 = 1+\frac{x^6}{[$q2]}-\frac{1}{2}+\frac{[$t2]}{x^6} = \frac{x^6}{[$q2]}+\frac{1}{2}+\frac{[$t2]}{x^6} = \left(\frac{x^3}{[$q]}+\frac{[$t]}{x^3}\right)^2.``]<<
+
+That perfect square is what makes the problem doable: the radical disappears.
+
+>>[``L=\int_{[$a]}^{[$b]}\left(\frac{x^3}{[$q]}+[$tcoef]x^{-3}\right)dx = \left[\frac{x^4}{[$W]}-[$BoverX2]\right]_{[$a]}^{[$b]}``]<<
+
+>>[``= \left([$x4b]-[$Bb]\right)-\left([$x4a]-[$Ba]\right) = [$Ltex]\approx [$Ldec].``]<<
+
+*Answer:* [`[$Ltex]\approx [$Ldec]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

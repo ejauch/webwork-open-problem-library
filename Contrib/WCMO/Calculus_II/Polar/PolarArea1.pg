@@ -1,0 +1,123 @@
+## DESCRIPTION
+## Calculus II: Polar curves - limits of integration and area of one petal of a rose curve
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Polar')
+## DBsection('Area')
+## Date('12/1/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('polar','area','rose','petal','integral')
+
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",          # Standard macros for PG language
+    "PGML.pl",                # PGML markup and Math Objects
+    "parserMultiAnswer.pl",
+    "answerHints.pl",
+    "PGcourse.pl",            # Customization file for the course
+);
+
+Context("Numeric");
+Context()->variables->are(theta => [ 'Real', TeX => '\theta' ]);
+
+# r = a sin(n theta) or r = a cos(n theta); one petal has area pi a^2 / (4n)
+$n    = random(2, 5, 1);
+$a    = random(2, 6, 1);
+$trig = list_random('sin', 'cos');
+
+$r = Formula("$a $trig($n theta)");
+
+# total number of petals
+$petals = ($n % 2 == 0) ? 2 * $n : $n;
+
+# Exact area pi a^2/(4n) in lowest terms, as a string.
+$num = $a**2;
+$den = 4 * $n;
+$g   = gcd($num, $den);
+($num, $den) = ($num / $g, $den / $g);
+$areaStr = ($num == 1 ? 'pi' : "$num pi") . ($den == 1 ? '' : "/$den");
+$area    = Compute($areaStr);
+$areaTeX = ($num == 1 ? '\pi' : "$num\pi") . ($den == 1 ? '' : "/$den");
+$areaTeX = "\frac{" . ($num == 1 ? '' : $num) . "\pi}{$den}" if $den != 1;
+
+# One correct choice of limits (any interval that traces exactly one petal is accepted).
+$n2 = 2 * $n;
+if ($trig eq 'sin') {
+    $lo    = Compute("0");
+    $hi    = Compute("pi/$n");
+    $loTeX = '0';
+    $hiTeX = "\frac{\pi}{$n}";
+} else {
+    $lo    = Compute("-pi/$n2");
+    $hi    = Compute("pi/$n2");
+    $loTeX = "-\frac{\pi}{$n2}";
+    $hiTeX = "\frac{\pi}{$n2}";
+}
+
+# pieces for the solution
+$a2   = $a**2;
+$sign = $trig eq 'sin' ? '-' : '+';
+$trigTeX = $trig eq 'sin' ? '\sin' : '\cos';
+
+# A petal is traced between consecutive zeros of r, which are pi/n apart:
+#   sin(n theta) = 0 when n theta/pi is an integer,
+#   cos(n theta) = 0 when 2 n theta/pi is an odd integer.
+$limits = MultiAnswer($lo, $hi)->with(
+    singleResult => 1,
+    checker      => sub {
+        my ($correct, $student, $self) = @_;
+        my ($sa, $sb) = map { $_->value } @$student;
+        Value::Error("Enter the limits with \(\alpha < \beta\).") unless $sb > $sa;
+        Value::Error("One petal is traced as \(\theta\) runs between two consecutive "
+            . "zeros of \(r\); your interval is not the right length.")
+            unless Real($sb - $sa) == Real(pi / $n);
+        my $k = ($trig eq 'sin') ? $n * $sa / pi : 2 * $n * $sa / pi;
+        my $nearest = ($trig eq 'sin') ? sprintf('%.0f', $k) : 2 * sprintf('%.0f', ($k - 1) / 2) + 1;
+        return 1 if Real($k) == Real($nearest) || abs($k - $nearest) < 1E-6;
+        Value::Error("Your interval has the right length, but \(r \ne 0\) at the starting "
+            . "value, so it does not trace exactly one petal.");
+        return 0;
+    }
+);
+
+# HINTS: messages for common wrong answers.
+$areaCmp = $area->cmp->withPostFilter(AnswerHints(
+    Compute("2*($areaStr)") => "Don't forget the factor \(\tfrac12\) in "
+        . "\(A = \displaystyle\int_\alpha^\beta \tfrac12 r^2\,d\theta\).",
+    Compute("$petals*($areaStr)") => "That is the area of the whole rose. "
+        . "The question asks for the area of one petal.",
+));
+
+BEGIN_PGML
+The polar curve
+
+>>[`r = [$r]`]<<
+
+is a rose with [$petals] petals.
+
+a. Give limits of integration [`\alpha < \beta`] so that as [`\theta`] runs from [`\alpha`] to [`\beta`], the curve traces out exactly *one* petal.
+
+    [`\alpha = `] [_______]{$limits} [`\qquad \beta = `] [_______]{$limits}
+
+b. Find the exact area enclosed by one petal of the rose.
+
+    Area = [__________]{$areaCmp}
+
+You may enter [`\pi`] as *pi*.
+END_PGML
+
+BEGIN_PGML_SOLUTION
+a. A petal starts and ends where [`r = 0`]. Consecutive zeros of [`[$trigTeX]([$n]\theta)`] are [`\pi/[$n]`] apart, so one choice is [`\alpha = [$loTeX]`] and [`\beta = [$hiTeX]`]. (Any interval of length [`\pi/[$n]`] between two consecutive zeros of [`r`] also works.)
+
+b. Use [`A = \displaystyle\int_\alpha^\beta \tfrac12 r^2\,d\theta`] and the identity [`[$trigTeX]^2 u = \tfrac12\big(1 [$sign] \cos 2u\big)`]:
+
+>>[`\begin{aligned} A &= \int_{[$loTeX]}^{[$hiTeX]} \tfrac12\,([$a])^2 [$trigTeX]^2([$n]\theta)\,d\theta \\ &= \frac{[$a2]}{4}\int_{[$loTeX]}^{[$hiTeX]} \big(1 [$sign] \cos([$n2]\theta)\big)\,d\theta \\ &= \frac{[$a2]}{4}\cdot\frac{\pi}{[$n]} = [$areaTeX]. \end{aligned}`]<<
+
+The [`\cos([$n2]\theta)`] term integrates to 0 over this interval, since its antiderivative [`\tfrac{1}{[$n2]}\sin([$n2]\theta)`] is 0 at both limits.
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

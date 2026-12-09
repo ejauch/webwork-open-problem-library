@@ -1,0 +1,109 @@
+## DESCRIPTION
+## Calculus II: Integral test on sum 1/(n (ln n)^p); converges exactly when p > 1.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Integral test')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'series', 'integral test', 'logarithmic p-series')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserPopUp.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Randomize the starting index and the power p on ln n.  p = 1/2 or 1 diverges.
+$a = random(2, 6, 1);
+$k = random(0, 4, 1);
+@P = ("1/2", "1", "2", "3", "4");
+$p = $P[$k];
+
+if ($p eq "1/2") {
+    $series = "\frac{1}{n\sqrt{\ln n}}";
+    $integrand = "\frac{dx}{x\sqrt{\ln x}}";
+    $uform = "\frac{du}{\sqrt{u}}";
+    $answer = "diverges";
+} elsif ($p eq "1") {
+    $series = "\frac{1}{n\ln n}";
+    $integrand = "\frac{dx}{x\ln x}";
+    $uform = "\frac{du}{u}";
+    $answer = "diverges";
+} else {
+    $series = "\frac{1}{n\left(\ln n\right)^{$p}}";
+    $integrand = "\frac{dx}{x\left(\ln x\right)^{$p}}";
+    $uform = "\frac{du}{u^{$p}}";
+    $answer = "converges";
+    $pm1 = $p - 1;
+    $value = "\frac{1}{$pm1\left(\ln $a\right)^{$pm1}}";
+    $value = "\frac{1}{\ln $a}" if $pm1 == 1;
+    $anti  = "\frac{-1}{$pm1 u^{$pm1}}";
+    $anti  = "\frac{-1}{u}" if $pm1 == 1;
+}
+
+Context("Numeric");
+$verdict = PopUp(["?", "converges", "diverges"], $answer);
+
+BEGIN_PGML
+Determine the convergence or divergence of the following series:
+
+>>[``\sum_{n=[$a]}^\infty[$series]``]<<
+
+This series [_]{$verdict}.
+END_PGML
+
+if ($answer eq "converges") {
+BEGIN_PGML_SOLUTION
+The terms are positive, continuous, and decreasing for [`n\ge [$a]`], so the integral
+test applies.  Substitute [`u=\ln x`], [`du=\dfrac{dx}{x}`]:
+
+>>[``\int_{[$a]}^\infty[$integrand] = \int_{\ln [$a]}^\infty[$uform] = \lim_{b\to\infty}\left[[$anti]\right]_{\ln [$a]}^{b} = [$value].``]<<
+
+The improper integral converges to a finite value, so the series converges.
+
+More generally, [`\displaystyle\sum\frac{1}{n\left(\ln n\right)^p}`] converges exactly
+when [`p>1`]; here [`p=[$p]`].
+
+*Answer:* converges
+END_PGML_SOLUTION
+} elsif ($p eq "1") {
+BEGIN_PGML_SOLUTION
+The terms are positive, continuous, and decreasing for [`n\ge [$a]`], so the integral
+test applies.  Substitute [`u=\ln x`], [`du=\dfrac{dx}{x}`]:
+
+>>[``\int_{[$a]}^\infty[$integrand] = \int_{\ln [$a]}^\infty[$uform] = \lim_{b\to\infty}\Big[\ln u\Big]_{\ln [$a]}^{b} = \infty.``]<<
+
+The improper integral diverges, so the series diverges.
+
+More generally, [`\displaystyle\sum\frac{1}{n\left(\ln n\right)^p}`] converges exactly
+when [`p>1`]; here [`p=1`] is the borderline case, and it diverges.
+
+*Answer:* diverges
+END_PGML_SOLUTION
+} else {
+BEGIN_PGML_SOLUTION
+The terms are positive, continuous, and decreasing for [`n\ge [$a]`], so the integral
+test applies.  Substitute [`u=\ln x`], [`du=\dfrac{dx}{x}`]:
+
+>>[``\int_{[$a]}^\infty[$integrand] = \int_{\ln [$a]}^\infty[$uform] = \lim_{b\to\infty}\Big[2\sqrt{u}\Big]_{\ln [$a]}^{b} = \infty.``]<<
+
+The improper integral diverges, so the series diverges.
+
+More generally, [`\displaystyle\sum\frac{1}{n\left(\ln n\right)^p}`] converges exactly
+when [`p>1`]; here [`p=\frac{1}{2}`].
+
+*Answer:* diverges
+END_PGML_SOLUTION
+}
+
+ENDDOCUMENT();

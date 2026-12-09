@@ -1,0 +1,90 @@
+## DESCRIPTION
+## Calculus II: Indefinite trigonometric integral with tangent and secant, solved by u = tan(x).
+## Randomized: tan^m(x) sec^(2j)(x) with m = 2..7 and sec power 4 or 6.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Techniques of integration')
+## DBsection('Trigonometric integrals')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'trigonometric integral', 'tangent', 'secant', 'substitution')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserFormulaUpToConstant.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Parameters: integral of tan^m x sec^(2j) x dx, j = 2 or 3
+#   j = 2: u^m (1+u^2)        = u^m + u^(m+2)
+#   j = 3: u^m (1+u^2)^2      = u^m + 2u^(m+2) + u^(m+4)
+##############################################################
+$m = random(2, 7, 1);
+$j = random(2, 3, 1);
+$sp = 2 * $j;
+
+@coef = ($j == 2) ? (1, 1) : (1, 2, 1);
+@pows = map { $m + 2 * $_ } (0 .. $#coef);
+
+@terms_ans = (); @terms_int = (); @terms_poly = (); @terms_back = ();
+for $i (0 .. $#coef) {
+    $p1 = $pows[$i] + 1;
+    $cc = $coef[$i];
+    push(@terms_ans, ($cc == 1 ? '' : "$cc*") . "tan(x)^$p1/$p1");
+    push(@terms_int, "\frac{" . ($cc == 1 ? '' : $cc) . "u^{$p1}}{$p1}");
+    push(@terms_poly, ($cc == 1 ? '' : $cc) . "u^{$pows[$i]}");
+    push(@terms_back, "\frac{" . ($cc == 1 ? '' : $cc) . "\tan^{$p1} x}{$p1}");
+}
+
+Context("Numeric");
+Context()->variables->set(x => { limits => [0.2, 1.1] });
+$ans = FormulaUpToConstant(join(' + ', @terms_ans) . " + C");
+
+$poly   = join('+', @terms_poly);
+$intu   = join('+', @terms_int);
+$back   = join('+', @terms_back);
+$rest   = ($j == 2) ? '\left(1+\tan^2 x\right)' : '\left(1+\tan^2 x\right)^2';
+$restu  = ($j == 2) ? '\left(1+u^2\right)' : '\left(1+u^2\right)^2';
+$secrem = ($j == 2) ? '\sec^2 x' : '\sec^4 x = \left(\sec^2 x\right)^2';
+$note   = ($m % 2 == 1)
+  ? 'Because the power of tangent is odd, saving [`\sec x\tan x`] instead and substituting [`u=\sec x`] is also valid; it produces an antiderivative differing from this one by a constant.'
+  : '';
+
+BEGIN_PGML
+Evaluate
+
+>>[``\int \tan^{[$m]} x\sec^{[$sp]} x\,dx``]<<
+
+Use [|C|] for the constant of integration.
+
+[_______________________________________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The power of secant is even, so peel off one factor of [`\sec^2 x`] to serve as
+[`du`] and convert what remains ([`[$secrem]`]) to tangents using [`\sec^2 x = 1+\tan^2 x`]:
+
+>>[``\int \tan^{[$m]} x\sec^{[$sp]} x\,dx = \int \tan^{[$m]} x[$rest]\sec^2 x\,dx.``]<<
+
+Let [`u=\tan x`], so [`du=\sec^2 x\,dx`]:
+
+>>[``\int u^{[$m]}[$restu]du = \int\left([$poly]\right)du = [$intu]+C.``]<<
+
+Substituting back,
+
+>>[``\int \tan^{[$m]} x\sec^{[$sp]} x\,dx = [$back]+C.``]<<
+
+[$note]**
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

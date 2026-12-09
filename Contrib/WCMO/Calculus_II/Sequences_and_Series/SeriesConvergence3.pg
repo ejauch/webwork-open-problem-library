@@ -1,0 +1,126 @@
+## DESCRIPTION
+## Calculus II: Cos(n pi) series: absolute convergence, alternating series test, or divergence test.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Infinite sequences and series')
+## DBsection('Absolute and conditional convergence')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'series', 'alternating series', 'absolute convergence', 'p-series')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserPopUp.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+# Three versions of a cos(n pi) series:
+#   0, 1: cos(n pi)/n^p with p >= 2       -> absolutely convergent
+#   2:    cos(n pi)/n or cos(n pi)/sqrt(n) -> conditionally convergent (alternating series test)
+#   3:    cos(n pi) n/(n+k)                -> diverges by the divergence test
+$case = random(0, 3, 1);
+$case = 0 if $case == 1;
+$p = random(2, 9, 1);
+$k = random(1, 9, 1);
+$half = random(0, 1, 1);
+
+if ($case == 0) {
+    $den = "n^{$p}";
+    $series = "\frac{\cos\left(n\pi\right)}{n^{$p}}";
+    $alt    = "\frac{(-1)^n}{n^{$p}}";
+    $answer = "converges";
+} elsif ($case == 2) {
+    $den    = $half ? "\sqrt{n}" : "n";
+    $series = "\frac{\cos\left(n\pi\right)}{$den}";
+    $alt    = "\frac{(-1)^n}{$den}";
+    $pval   = $half ? "\frac{1}{2}" : "1";
+    $answer = "converges";
+} else {
+    $series = "\frac{n\cos\left(n\pi\right)}{n+$k}";
+    $alt    = "\frac{(-1)^n n}{n+$k}";
+    $answer = "diverges";
+}
+
+Context("Numeric");
+$verdict = PopUp(["?", "converges", "diverges"], $answer);
+
+BEGIN_PGML
+Determine the convergence or divergence of the following series:
+
+>>[``\sum_{n=1}^\infty[$series]``]<<
+
+This series [_]{$verdict}.
+END_PGML
+
+if ($case == 0) {
+BEGIN_PGML_SOLUTION
+The first move is to recognize the numerator.  Since [`\cos(n\pi) = (-1)^n`] for
+every integer [`n`], the series is
+
+>>[``\sum_{n=1}^\infty[$alt],``]<<
+
+an alternating series.  Testing for absolute convergence,
+
+>>[``\sum_{n=1}^\infty\left|[$alt]\right| = \sum_{n=1}^\infty\frac{1}{n^{[$p]}}``]<<
+
+is a [`p`]-series with [`p=[$p]>1`], so it converges.  A series that converges
+absolutely converges, so the given series converges.
+
+(The alternating series test also works here, since [`\frac{1}{n^{[$p]}}`] decreases to
+[`0`] — but absolute convergence is the stronger conclusion.)
+
+*Answer:* converges
+END_PGML_SOLUTION
+} elsif ($case == 2) {
+BEGIN_PGML_SOLUTION
+The first move is to recognize the numerator.  Since [`\cos(n\pi) = (-1)^n`] for
+every integer [`n`], the series is
+
+>>[``\sum_{n=1}^\infty[$alt],``]<<
+
+an alternating series.  Testing for absolute convergence first,
+
+>>[``\sum_{n=1}^\infty\left|[$alt]\right| = \sum_{n=1}^\infty\frac{1}{[$den]}``]<<
+
+is a [`p`]-series with [`p=[$pval]\le 1`], so it diverges.  The series does *not*
+converge absolutely, so we turn to the alternating series test.  With
+[`b_n=\frac{1}{[$den]}`]:
+
+* [`b_n>0`] and [`b_{n+1}<b_n`], since the denominator increases, and
+* [`\displaystyle\lim_{n\to\infty}\frac{1}{[$den]}=0`].
+
+Both conditions hold, so the series converges (conditionally).
+
+*Answer:* converges
+END_PGML_SOLUTION
+} else {
+BEGIN_PGML_SOLUTION
+The first move is to recognize the numerator.  Since [`\cos(n\pi) = (-1)^n`] for
+every integer [`n`], the series is
+
+>>[``\sum_{n=1}^\infty[$alt].``]<<
+
+Before reaching for the alternating series test, check whether the terms go to [`0`].
+The size of each term is
+
+>>[``\left|[$alt]\right| = \frac{n}{n+[$k]} \to 1 \quad\text{as } n\to\infty,``]<<
+
+so the terms alternate between values near [`1`] and [`-1`] and do not approach
+[`0`].  By the divergence test ([`n`]th-term test), the series diverges.
+
+(The alternating series test does not apply: it requires the terms to decrease to [`0`].)
+
+*Answer:* diverges
+END_PGML_SOLUTION
+}
+
+ENDDOCUMENT();

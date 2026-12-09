@@ -1,0 +1,144 @@
+## DESCRIPTION
+## Calculus II: Work required to lift part of a hanging chain, answer entered with units.
+## Randomized: chain length L, mass M (density M/L a quarter-multiple), top T meters lifted.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Applications of integration')
+## DBsection('Work')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'work', 'chain', 'applications of integration', 'units')
+## Level(4)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserNumberWithUnits.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+
+##############################################################
+# Parameters: chain of length L m and mass M kg, lift the top T m
+#   density lambda = M/L = j/4 kg/m,  W = lambda * 9.8 * T^2 / 2
+##############################################################
+$L   = list_random(12, 16, 20, 24);
+$j   = list_random(1, 2, 3, 5, 6);
+$M   = $j * $L / 4;
+$T   = random(5, $L - 3, 1);
+$lam = $j / 4;
+$lg  = 9.8 * $lam;
+$W   = $lg * $T**2 / 2;
+
+Context("Numeric");
+$ans = NumberWithUnits(sprintf('%.2f', $W + 1e-9) . " J");
+
+$lam_tex = dec_($lam);
+$lg_tex  = dec_($lg);
+$T2      = $T**2;
+$W_tex   = dec_($W);
+$W2      = sprintf('%.2f', $W + 1e-9);
+
+BEGIN_PGML
+A chain [`[$L]`] meters long whose mass is [`[$M]`] kilograms is hanging over the edge of
+a tall building and does not touch the ground.  How much work is required to lift the
+top [`[$T]`] meters of the chain to the top of the building?  Use that the acceleration
+due to gravity is [`9.8`] meters per second squared.
+
+*Your answer must include the correct units, and be given to two decimal places.*
+
+Work = [______________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The chain has constant linear density
+
+>>[``\lambda = \frac{[$M]\text{ kg}}{[$L]\text{ m}} = [$lam_tex]\ \text{kg/m}.``]<<
+
+Measure [`x`] downward from the top of the building.  A small piece of chain of
+length [`dx`] located [`x`] meters below the top has mass [`[$lam_tex]\,dx`] kilograms and
+weight [`([$lam_tex])(9.8)\,dx`] newtons, and it must be raised a distance of [`x`] meters.
+
+>>[``W = \int_0^{[$T]}([$lam_tex])(9.8)\,x\,dx = [$lg_tex]\left[\frac{x^2}{2}\right]_0^{[$T]} = [$lg_tex]\cdot\frac{[$T2]}{2} = [$W_tex]\ \text{J}.``]<<
+
+*Answer:* [`[$W2]`] J
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

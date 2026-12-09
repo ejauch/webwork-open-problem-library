@@ -1,0 +1,209 @@
+## DESCRIPTION
+## Calculus II: Area of a region bounded by the y-axis, a cubic, and two lines (two vertical strips).
+## Randomized: y = x^3, y = m*x + k, y = -s*x + (8 + 2s); corners (0,0), (0,k), (1, 8+s), (2,8).
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Applications of integration')
+## DBsection('Areas between curves')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'area between curves', 'split integral')
+## Level(3)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "PGtikz.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+##############################################################
+# Graph helpers (axes with tick marks scaled to the data)
+##############################################################
+sub nice_step_ {
+    my ($range, $max) = @_; $max ||= 9;
+    for my $s (1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000) { return $s if $range / $s <= $max; }
+    return 1000;
+}
+sub ticks_ {
+    my ($lo, $hi, $s) = @_; my @t;
+    for (my $v = $s * int($lo / $s); $v <= $hi; $v += $s) { push(@t, $v) if $v != 0 && $v >= $lo; }
+    return join(',', @t);
+}
+# axes_(xmin, xmax, ymin, ymax): arrows from min to max, ticks inside
+sub axes_ {
+    my ($x0, $x1, $y0, $y1) = @_;
+    my $xt = ticks_($x0 + 0.05 * ($x1 - $x0), $x1 - 0.08 * ($x1 - $x0), nice_step_($x1 - $x0));
+    my $yt = ticks_($y0 + 0.05 * ($y1 - $y0), $y1 - 0.08 * ($y1 - $y0), nice_step_($y1 - $y0));
+    my $s = "\draw[->] ($x0,0) -- ($x1,0) node[below right] {\(x\)};\n"
+          . "\draw[->] (0,$y0) -- (0,$y1) node[above left] {\(y\)};\n";
+    $s .= "\foreach \i in {$xt} \draw (\i,0) ++(0,2pt) -- ++(0,-4pt) node[below,scale=0.8] {\(\i\)};\n" if $xt ne '';
+    $s .= "\foreach \j in {$yt} \draw (0,\j) ++(2pt,0) -- ++(-4pt,0) node[left,scale=0.8] {\(\j\)};\n" if $yt ne '';
+    return $s;
+}
+
+##############################################################
+# Parameters
+#   right line  y = -s x + c  with c = 8 + 2s  (passes through (2,8))
+#   left line   y = m x + k   with m = 8 + s - k (meets the right line at x = 1)
+#   area = 8 + s + k/2
+##############################################################
+$s = random(1, 4, 1);
+$k = random(3, 7, 1);
+$c = 8 + 2 * $s;
+$m = 8 + $s - $k;
+$ytop = 8 + $s;          # where the two lines meet, at x = 1
+
+Context("Numeric");
+$ans = Compute(fans(16 + 2 * $s + $k, 2));
+
+$left_tex   = sum_tex([$m, 1, 'x'], [$k, 1, '']);
+$right_tex  = sum_tex([-$s, 1, 'x'], [$c, 1, '']);
+$lin_eq     = "$left_tex = $right_tex";
+$cubic_eq   = sum_tex([1, 1, 'x^3'], [$s, 1, 'x'], [-$c, 1, '']);
+$anti1_tex  = sum_tex([$m, 2, 'x^2'], [$k, 1, 'x'], [-1, 4, 'x^4']);
+$anti2_tex  = sum_tex([-$s, 2, 'x^2'], [$c, 1, 'x'], [-1, 4, 'x^4']);
+$p1_tex     = ftex(2 * $m + 4 * $k - 1, 4);
+$p2_tex     = ftex(17 + 2 * $s, 4);
+$area_tex   = ftex(16 + 2 * $s + $k, 2);
+
+##############################################################
+# Graph
+##############################################################
+$xmin = -1.4; $xmax = 3.2;
+$ymin = -2.5; $ymax = n3($c + 2.5);
+$yu = n3(5.4 / ($ymax - $ymin));
+$axes = axes_($xmin, $xmax, $ymin, $ymax);
+$cub_hi = n3(min(2.35, ($ymax - 1)**(1/3)));
+$r_lo = n3(max(-0.8, ($c - ($ymax - 0.6)) / $s));
+$r_hi = n3(min(3.0, ($c + 1) / $s));
+$l_lo = n3(max(-1.3, ($ymin + 0.5 - $k) / $m));
+$l_hi = n3(min(2.0, ($ymax - 0.6 - $k) / $m));
+($cx, $cy) = ($cub_hi, n3($cub_hi**3));
+($rx, $ry) = ($r_hi, n3($c - $s * $r_hi));
+($lx, $ly) = ($l_lo, n3($m * $l_lo + $k));
+
+$graph = createTikZImage();
+$graph->tikzOptions("x=1.1cm, y=${yu}cm");
+$graph->BEGIN_TIKZ
+$axes
+\fill[blue!20]
+  plot[domain=0:2,smooth,variable=\x] ({\x},{\x*\x*\x}) --
+  plot[domain=2:1,smooth,variable=\x] ({\x},{$c-$s*\x}) --
+  plot[domain=1:0,smooth,variable=\x] ({\x},{$m*\x+$k}) -- cycle;
+\draw[very thick,blue,domain=-1.2:$cub_hi,smooth,variable=\x] plot ({\x},{\x*\x*\x});
+\draw[very thick,red,domain=$r_lo:$r_hi,smooth] plot ({\x},{$c-$s*\x});
+\draw[very thick,orange!85!black,domain=$l_lo:$l_hi,smooth] plot ({\x},{$m*\x+$k});
+\node[blue,anchor=west,fill=white,inner sep=1pt] at ($cx,$cy) {\(y=x^3\)};
+\node[red,anchor=west,fill=white,inner sep=1pt] at ($rx,$ry) {\(y=$right_tex\)};
+\node[orange!85!black,anchor=east,fill=white,inner sep=1pt] at ($lx,$ly) {\(y=$left_tex\)};
+\fill (0,0) circle[radius=2pt];
+\fill (0,$k) circle[radius=2pt];
+\fill (1,$ytop) circle[radius=2pt];
+\fill (2,8) circle[radius=2pt];
+END_TIKZ
+
+BEGIN_PGML
+Find the area of the region bounded by the [`y`]-axis and the curves [`y=x^3`],
+[`y=[$right_tex]`], and [`y=[$left_tex]`].
+
+Area = [__________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+First locate the corners of the region.
+
+* [`y=[$left_tex]`] and [`y=[$right_tex]`] meet when [`[$lin_eq]`], so [`x=1`] and [`y=[$ytop]`].
+* [`y=x^3`] and [`y=[$right_tex]`] meet when [`[$cubic_eq]=0`], so [`x=2`] and [`y=8`].
+* On the [`y`]-axis the boundaries are [`(0,0)`] and [`(0,[$k])`].
+
+>>[@ image(insertGraph($graph), width => 340, tex_size => 500,
+   alt => "The region with corners (0,0), (0,$k), (1,$ytop) and (2,8), bounded below by y = x^3.") @]*<<
+
+The top boundary changes at [`x=1`], so the integral splits into two pieces:
+
+>>[``\text{Area} = \int_0^1 \Big[\left([$left_tex]\right) - x^3\Big]dx + \int_1^2 \Big[\left([$right_tex]\right) - x^3\Big]dx``]<<
+
+>>[``= \left[\,[$anti1_tex]\,\right]_0^1 + \left[\,[$anti2_tex]\,\right]_1^2 = [$p1_tex] + [$p2_tex] = [$area_tex].``]<<
+
+*Answer:* [`[$area_tex]`]
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

@@ -1,0 +1,151 @@
+## DESCRIPTION
+## Calculus II: Polar curves - dy/dx for a limacon, the point, and the slope of the tangent line at a given angle
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Polar')
+## DBsection('Tangents')
+## Date('12/1/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('polar','derivative','dy/dx','tangent line','slope','limacon')
+
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",    # Standard macros for PG language
+    "PGML.pl",          # PGML markup and Math Objects
+    "answerHints.pl",
+    "PGcourse.pl",      # Customization file for the course
+);
+
+Context("Numeric");
+Context()->variables->are(theta => [ 'Real', TeX => '\theta' ]);
+Context()->variables->set(theta => { limits => [ 0, 2 * pi ] });
+
+# r = a + b cos(theta)  or  r = a + b sin(theta)
+$a    = random(1, 4, 1);
+$b    = non_zero_random(-4, 4, 1);
+$trig = list_random('sin', 'cos');
+
+# Standard angles theta0 = k pi / d with exact sine and cosine (as strings for the solution).
+@angles = (
+    [ 1, 6, '1/2',         'sqrt(3)/2',  '\frac{1}{2}',          '\frac{\sqrt3}{2}' ],
+    [ 1, 4, 'sqrt(2)/2',   'sqrt(2)/2',  '\frac{\sqrt2}{2}',     '\frac{\sqrt2}{2}' ],
+    [ 1, 3, 'sqrt(3)/2',   '1/2',        '\frac{\sqrt3}{2}',     '\frac{1}{2}' ],
+    [ 2, 3, 'sqrt(3)/2',   '-1/2',       '\frac{\sqrt3}{2}',     '-\frac{1}{2}' ],
+    [ 3, 4, 'sqrt(2)/2',   '-sqrt(2)/2', '\frac{\sqrt2}{2}',     '-\frac{\sqrt2}{2}' ],
+    [ 5, 6, '1/2',         '-sqrt(3)/2', '\frac{1}{2}',          '-\frac{\sqrt3}{2}' ],
+    [ 7, 6, '-1/2',        '-sqrt(3)/2', '-\frac{1}{2}',         '-\frac{\sqrt3}{2}' ],
+    [ 5, 4, '-sqrt(2)/2',  '-sqrt(2)/2', '-\frac{\sqrt2}{2}',    '-\frac{\sqrt2}{2}' ],
+    [ 4, 3, '-sqrt(3)/2',  '-1/2',       '-\frac{\sqrt3}{2}',    '-\frac{1}{2}' ],
+    [ 5, 3, '-sqrt(3)/2',  '1/2',        '-\frac{\sqrt3}{2}',    '\frac{1}{2}' ],
+    [ 7, 4, '-sqrt(2)/2',  'sqrt(2)/2',  '-\frac{\sqrt2}{2}',    '\frac{\sqrt2}{2}' ],
+    [ 11, 6, '-1/2',       'sqrt(3)/2',  '-\frac{1}{2}',         '\frac{\sqrt3}{2}' ],
+);
+
+$r    = Formula("$a + $b $trig(theta)")->reduce;
+$drdt = ($trig eq 'sin') ? Formula("$b cos(theta)")->reduce : Formula("-($b) sin(theta)")->reduce;
+
+# dy/dx = (r' sin + r cos)/(r' cos - r sin)
+$dydx = Formula("(($drdt) sin(theta) + ($r) cos(theta))/(($drdt) cos(theta) - ($r) sin(theta))");
+$dxdy = Formula("(($drdt) cos(theta) - ($r) sin(theta))/(($drdt) sin(theta) + ($r) cos(theta))");
+
+# Pick an angle where r != 0 and the tangent line is neither vertical nor horizontal.
+do {
+    ($k, $d, $sStr, $cStr, $sTeX, $cTeX) = @{ list_random(@angles) };
+    $th0 = $k * pi / $d;
+    $s0  = sin($th0);
+    $c0  = cos($th0);
+    $r0  = $a + $b * ($trig eq 'sin' ? $s0 : $c0);
+    $rp0 = ($trig eq 'sin') ? $b * $c0 : -$b * $s0;
+    $num = $rp0 * $s0 + $r0 * $c0;
+    $den = $rp0 * $c0 - $r0 * $s0;
+} until (abs($r0) > 1E-6 && abs($num) > 1E-6 && abs($den) > 1E-6);
+
+$theta0TeX = ($k == 1 ? '' : $k) . '\pi/' . $d;
+$theta0Str = ($k == 1 ? '' : "$k ") . "pi/$d";
+
+# exact values of r(theta0) and r'(theta0), as strings
+$trigVal  = ($trig eq 'sin') ? $sStr : $cStr;
+$trigTeXv = ($trig eq 'sin') ? $sTeX : $cTeX;
+$r0Str    = "$a + ($b)($trigVal)";
+$rp0Str   = ($trig eq 'sin') ? "($b)($cStr)" : "-($b)($sStr)";
+
+$x0    = Compute("($r0Str)*($cStr)");
+$y0    = Compute("($r0Str)*($sStr)");
+$slope = Compute("(($rp0Str)*($sStr) + ($r0Str)*($cStr))/(($rp0Str)*($cStr) - ($r0Str)*($sStr))");
+# Show the correct answers as decimals (the exact expressions are long and unsimplified).
+$x0Cmp = $x0->cmp(correct_ans => sprintf('%.6g', $x0->value));
+$y0Cmp = $y0->cmp(correct_ans => sprintf('%.6g', $y0->value));
+
+# For the solution
+$trigTeX  = ($trig eq 'sin') ? '\sin' : '\cos';
+$r0Dec    = sprintf('%.4f', $r0);
+$rp0Dec   = sprintf('%.4f', $rp0);
+$x0Dec    = sprintf('%.4f', $x0->value);
+$y0Dec    = sprintf('%.4f', $y0->value);
+$numDec   = sprintf('%.4f', $num);
+$denDec   = sprintf('%.4f', $den);
+$slopeDec = sprintf('%.4f', $slope->value);
+
+# HINTS: messages for common wrong answers.
+$dydxCmp = $dydx->cmp->withPostFilter(AnswerHints(
+    $dxdy => "That is \(dx/dy\); it is upside down.",
+    $drdt => "That is \(dr/d\theta\). Use \(x = r\cos\theta\) and \(y = r\sin\theta\), so "
+        . "\(\dfrac{dy}{dx} = \dfrac{dy/d\theta}{dx/d\theta}\).",
+));
+@slopeHintList = (
+    [ $den / $num, "That is \(dx/dy\); it is upside down." ],
+    [ $rp0,        "That is \(dr/d\theta\) at \(\theta_0\), not the slope \(dy/dx\)." ],
+    [ tan($th0),   "That is \(\tan\theta_0\), the slope of the line from the origin to the point, "
+                   . "not the slope of the tangent line." ],
+);
+$slopeCmp = $slope->cmp(correct_ans => sprintf('%.6g', $slope->value))->withPostFilter(AnswerHints(
+    map { (Real($_->[0]) => $_->[1]) } grep { Real($_->[0]) != $slope } @slopeHintList
+));
+
+BEGIN_PGML
+Consider the polar curve
+
+>>[`r = [$r]`]<<
+
+and let [`\theta_0 = [$theta0TeX]`].
+
+a. Find [`\dfrac{dy}{dx}`] as a function of [`\theta`]. (Enter [`\theta`] as *theta*.)
+
+    [`\dfrac{dy}{dx} = `] [_____________________]{$dydxCmp}
+
+b. Find the rectangular coordinates of the point on the curve where [`\theta = \theta_0`].
+
+    [`(x_0, y_0) = (`] [________]{$x0Cmp} [`,`] [________]{$y0Cmp} [`)`]
+
+c. Find the slope of the tangent line to the curve at that point.
+
+    [`m = `] [________]{$slopeCmp}
+
+You may give exact answers (for example sqrt(3)/2) or decimals accurate to at least four significant digits.
+END_PGML
+
+BEGIN_PGML_SOLUTION
+a. With [`x = r\cos\theta`] and [`y = r\sin\theta`], the product rule gives
+
+>>[`\dfrac{dx}{d\theta} = \dfrac{dr}{d\theta}\cos\theta - r\sin\theta, \qquad \dfrac{dy}{d\theta} = \dfrac{dr}{d\theta}\sin\theta + r\cos\theta.`]<<
+
+Here [`\dfrac{dr}{d\theta} = [$drdt]`], so
+
+>>[`\dfrac{dy}{dx} = \dfrac{dy/d\theta}{dx/d\theta} = [$dydx].`]<<
+
+b. At [`\theta_0 = [$theta0TeX]`], [`\sin\theta_0 = [$sTeX]`] and [`\cos\theta_0 = [$cTeX]`], so
+
+>>[`r(\theta_0) = [$a] + ([$b])\left([$trigTeXv]\right) \approx [$r0Dec]`]<<
+
+and [`x_0 = r\cos\theta_0 \approx [$x0Dec]`], [`y_0 = r\sin\theta_0 \approx [$y0Dec]`].
+
+c. At [`\theta_0`], [`\dfrac{dr}{d\theta} \approx [$rp0Dec]`], so
+
+>>[`m = \dfrac{(dr/d\theta)\sin\theta_0 + r\cos\theta_0}{(dr/d\theta)\cos\theta_0 - r\sin\theta_0} \approx \dfrac{[$numDec]}{[$denDec]} \approx [$slopeDec].`]<<
+END_PGML_SOLUTION
+
+ENDDOCUMENT();

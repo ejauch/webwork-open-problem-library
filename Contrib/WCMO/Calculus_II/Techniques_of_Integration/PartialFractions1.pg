@@ -1,0 +1,184 @@
+## DESCRIPTION
+## Calculus II: Indefinite integral by partial fractions: repeated linear factor plus an irreducible quadratic.
+## Randomized: N / ((x-r)^2 (x^2+a^2)) with N = r^2 + a^2, so B = 1.
+## ENDDESCRIPTION
+
+## DBsubject('Calculus - single variable')
+## DBchapter('Techniques of integration')
+## DBsection('Partial fractions')
+## Date('12/8/26')
+## Author('Erich Jauch')
+## Institution('Westminster College (Missouri)')
+## KEYWORDS('calculus', 'partial fractions', 'indefinite integral', 'repeated factor', 'irreducible quadratic')
+## Level(5)
+
+DOCUMENT();
+
+loadMacros(
+    "PGstandard.pl",
+    "PGML.pl",
+    "MathObjects.pl",
+    "parserFormulaUpToConstant.pl",
+    "PGcourse.pl",
+);
+
+$showPartialCorrectAnswers = 0;
+##############################################################
+# Formatting helpers (exact fractions and signed sums in TeX)
+##############################################################
+sub gcd_ { my ($m, $n) = (abs($_[0]), abs($_[1])); ($m, $n) = ($n, $m % $n) while $n; return $m; }
+sub frac_ {
+    my ($n, $d) = @_; $d = 1 unless defined $d;
+    ($n, $d) = (-$n, -$d) if $d < 0;
+    my $g = gcd_($n, $d) || 1;
+    return ($n / $g, $d / $g);
+}
+# TeX for the fraction n/d, reduced
+sub ftex {
+    my ($n, $d) = frac_(@_);
+    my $s = $n < 0 ? '-' : ''; $n = abs($n);
+    return $d == 1 ? "$s$n" : "$s\frac{$n}{$d}";
+}
+# Formula-string version of n/d, for answers
+sub fstr { my ($n, $d) = frac_(@_); return $d == 1 ? "($n)" : "($n/$d)"; }
+# Signed sum of terms [num, den, tex]; a coefficient of 1 is dropped when tex is nonempty
+sub sum_tex {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "\frac{$n}{$d}";
+        $c = '' if $c eq '1' && $x ne '';
+        my $piece = $c . $x;
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+# Answer-string version of n/d (no parentheses)
+sub fans { my ($n, $d) = frac_(@_); return $d == 1 ? "$n" : "$n/$d"; }
+# sqrt(n) = out * sqrt(rest)
+sub sqrt_parts {
+    my $n = shift; my $out = 1;
+    for (my $f = 2; $f * $f <= $n; $f++) { while ($n % ($f * $f) == 0) { $out *= $f; $n /= $f * $f; } }
+    return ($out, $n);
+}
+# TeX for sqrt(n) in simplest radical form
+sub sqrt_tex {
+    my ($o, $r) = sqrt_parts(shift);
+    return "$o" if $r == 1;
+    return ($o == 1 ? '' : $o) . "\sqrt{$r}";
+}
+# Decimal with trailing zeros removed
+sub dec_ { my $v = sprintf('%.4f', shift) + 0; return "$v"; }
+# Thousands separators for TeX
+sub commify_ {
+    my ($int, $frac) = split(/[.]/, shift, 2);
+    my $neg = ''; if (substr($int, 0, 1) eq '-') { $neg = '-'; $int = substr($int, 1); }
+    my $out = '';
+    while (length($int) > 3) { $out = '{,}' . substr($int, -3) . $out; $int = substr($int, 0, length($int) - 3); }
+    return $neg . $int . $out . (defined $frac ? ".$frac" : '');
+}
+# Signed sum for answer strings: terms [num, den, expr]
+sub sum_str {
+    my $out = '';
+    for my $t (@_) {
+        my ($n, $d) = frac_($t->[0], $t->[1]); my $x = $t->[2];
+        next if $n == 0;
+        my $neg = $n < 0; $n = abs($n);
+        my $c = $d == 1 ? "$n" : "$n/$d";
+        my $piece = $x eq '' ? $c : ($c eq '1' ? $x : "$c*$x");
+        $out = $out eq '' ? ($neg ? '-' : '') . $piece : $out . ($neg ? ' - ' : ' + ') . $piece;
+    }
+    return $out eq '' ? '0' : $out;
+}
+sub n3 { return sprintf('%.3f', $_[0]) + 0; }
+
+##############################################################
+# Parameters:  N/((x-r)^2 (x^2+a^2)) = A/(x-r) + B/(x-r)^2 + (Cx+D)/(x^2+a^2)
+#   with N = r^2 + a^2:  A = -2r/N, B = 1, C = 2r/N, D = (r^2-a^2)/N
+##############################################################
+$r = random(1, 3, 1);
+do { $a = random(1, 4, 1) } until ($a != $r);
+$a2 = $a**2;
+$N  = $r**2 + $a2;
+@A = frac_(-2 * $r, $N);
+@C = frac_(2 * $r, $N);
+@D = frac_($r**2 - $a2, $N);
+
+Context("Numeric");
+Context()->flags->set(reduceConstants => 0, reduceConstantFunctions => 0);
+Context()->variables->set(x => { limits => [$r + 0.5, $r + 3] });
+
+$xr  = "x-$r";
+$q   = "x^2+$a2";
+$xa  = ($a == 1) ? 'x' : "\frac{x}{$a}";
+$xas = ($a == 1) ? 'x' : "x/$a";
+$ans = FormulaUpToConstant(
+    sum_str([@A, "ln(abs(x-$r))"], [-1, 1, "1/(x-$r)"], [$C[0], 2 * $C[1], "ln(x^2+$a2)"],
+            [$D[0], $D[1] * $a, "arctan($xas)"]) . " + C"
+);
+
+# system of equations after B = 1 is substituted
+$eq3 = sum_tex([1, 1, 'A'], [1, 1, 'C']) . "=0";
+$eq2 = sum_tex([1, 1, 'D'], [-2 * $r, 1, 'C'], [-$r, 1, 'A']) . "=-1";
+$eq1 = sum_tex([$a2, 1, 'A'], [$r**2, 1, 'C'], [-2 * $r, 1, 'D']) . "=0";
+$eq0 = sum_tex([$r, 1, 'D'], [-$a2, 1, 'A']) . "=$r";
+$third = sum_tex([$a2 - $r**2, 1, 'A']) . " = " . sum_tex([2 * $r, 1, 'D']);
+$Dcoef = sum_tex([$a2 - $r**2, 2 * $r, 'A']);
+$fourth = sum_tex([-$r * $N, 2, 'A']);
+$A_tex = ftex(@A); $C_tex = ftex(@C); $D_tex = ftex(@D);
+
+$split = sum_tex([@A, "\int\frac{dx}{$xr}"], [1, 1, "\int\frac{dx}{($xr)^2}"],
+                 [@C, "\int\frac{x\,dx}{$q}"], [@D, "\int\frac{dx}{$q}"]);
+$p1 = sum_tex([@A, "\ln|$xr|"]);
+$p2 = "\frac{-1}{$xr}";
+$p3 = sum_tex([$C[0], 2 * $C[1], "\ln\left($q\right)"]);
+$p4 = sum_tex([$D[0], $D[1] * $a, "\arctan\left($xa\right)"]);
+$total = sum_tex([@A, "\ln|$xr|"], [-1, 1, "\frac{1}{$xr}"],
+                 [$C[0], 2 * $C[1], "\ln\left($q\right)"], [$D[0], $D[1] * $a, "\arctan\left($xa\right)"]);
+
+BEGIN_PGML
+Evaluate the integral given below:
+
+>>[``\int\frac{[$N]\,dx}{([$xr])^2([$q])}``]<<
+
+Use [|C|] for the constant of integration.
+
+[_______________________________________]{$ans}
+END_PGML
+
+BEGIN_PGML_SOLUTION
+The denominator has a repeated linear factor and an irreducible quadratic factor,
+so the decomposition is
+
+>>[``\frac{[$N]}{([$xr])^2([$q])}=\frac{A}{[$xr]}+\frac{B}{([$xr])^2}+\frac{Cx+D}{[$q]}.``]<<
+
+Clearing denominators,
+
+>>[``[$N]=A([$xr])([$q])+B([$q])+(Cx+D)([$xr])^2.``]<<
+
+Setting [`x=[$r]`] gives [`[$N]=[$N]B`], so [`B=1`].  Substituting that back and collecting
+like powers of [`x`] leads to the system
+
+>>[``[$eq3],\qquad [$eq2],\qquad [$eq1],\qquad [$eq0].``]<<
+
+The first equation gives [`C=-A`]; with the third, [`[$third]`], so [`D=[$Dcoef]`].  The
+fourth equation then gives [`[$r]=[$fourth]`], so
+
+>>[``A=[$A_tex],\qquad B=1,\qquad C=[$C_tex],\qquad D=[$D_tex].``]<<
+
+The integral splits into four familiar pieces:
+
+>>[``\int\frac{[$N]\,dx}{([$xr])^2([$q])} = [$split].``]<<
+
+Evaluating each one (the fourth uses [`\int\frac{dx}{x^2+a^2}=\frac{1}{a}\arctan\frac{x}{a}`]):
+
+>>[``[$p1],\qquad [$p2],\qquad [$p3],\qquad [$p4].``]<<
+
+Combining and adding a single constant of integration,
+
+>>[``\int\frac{[$N]\,dx}{([$xr])^2([$q])} = [$total]+C.``]<<
+END_PGML_SOLUTION
+
+ENDDOCUMENT();
